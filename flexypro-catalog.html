@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlexуPro — Электронный каталог</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;600;700&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161923;
+    --surface2: #1e2430;
+    --border: #2a3040;
+    --accent: #ff6b00;
+    --accent2: #ff8c3a;
+    --text: #e8ecf4;
+    --text2: #8a9ab8;
+    --text3: #5a6880;
+    --red: #e05050;
+    --green: #40c080;
+    --radius: 12px;
+    --sidebar: 300px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Golos Text',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+
+  /* HEADER */
+  header {
+    position:sticky; top:0; z-index:100;
+    background:rgba(13,15,20,0.95); backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:24px;
+    padding:0 24px; height:64px;
+  }
+  .logo {
+    font-family:'Unbounded',sans-serif; font-size:18px; font-weight:700;
+    color:var(--accent); letter-spacing:-0.5px; white-space:nowrap;
+  }
+  .logo span { color:var(--text); font-weight:300; }
+  header .spacer { flex:1; }
+  .header-actions { display:flex; align-items:center; gap:12px; }
+  .cart-btn {
+    display:flex; align-items:center; gap:10px; cursor:pointer;
+    background:var(--surface2); border:1px solid var(--border);
+    border-radius:10px; padding:8px 16px;
+    font-family:'Golos Text',sans-serif; color:var(--text); font-size:14px;
+    transition:all .2s;
+  }
+  .cart-btn:hover { border-color:var(--accent); color:var(--accent); }
+  .cart-count {
+    background:var(--accent); color:#000; font-size:11px; font-weight:700;
+    border-radius:20px; padding:2px 7px; min-width:22px; text-align:center;
+  }
+  .cart-total { font-weight:600; color:var(--accent2); }
+
+  /* LAYOUT */
+  .layout { display:flex; min-height:calc(100vh - 64px); }
+
+  /* SIDEBAR */
+  aside {
+    width:var(--sidebar); flex-shrink:0;
+    background:var(--surface);
+    border-right:1px solid var(--border);
+    padding:20px 0; position:sticky; top:64px; height:calc(100vh - 64px); overflow-y:auto;
+  }
+  .sidebar-section { margin-bottom:4px; }
+  .sidebar-cat {
+    display:flex; align-items:center; gap:8px;
+    padding:9px 16px; cursor:pointer;
+    font-size:11.5px; font-weight:600; color:var(--text2);
+    letter-spacing:.2px; text-transform:uppercase;
+    transition:all .15s; border-left:3px solid transparent;
+    user-select:none; line-height:1.3;
+  }
+  .sidebar-cat:hover { color:var(--text); background:var(--surface2); }
+  .sidebar-cat.active { color:var(--accent); border-left-color:var(--accent); background:rgba(255,107,0,.07); }
+  .sidebar-cat .cat-icon { font-size:16px; width:20px; text-align:center; }
+  .sidebar-cat .chevron { margin-left:auto; transition:transform .2s; font-size:10px; }
+  .sidebar-cat.open .chevron { transform:rotate(90deg); }
+  .sidebar-subs { display:none; padding:4px 0 8px 44px; }
+  .sidebar-subs.open { display:block; }
+  .sidebar-sub {
+    padding:6px 12px 6px 0; font-size:12px; color:var(--text3);
+    cursor:pointer; transition:color .15s; border-left:2px solid transparent;
+  }
+  .sidebar-sub:hover { color:var(--text2); }
+  .sidebar-sub.active { color:var(--accent2); border-left-color:var(--accent2); padding-left:8px; }
+
+  /* MAIN */
+  main { flex:1; padding:24px; overflow-y:auto; }
+  .section-header {
+    display:flex; align-items:center; gap:16px; margin-bottom:20px;
+    padding-bottom:16px; border-bottom:1px solid var(--border);
+  }
+  .section-title { font-family:'Unbounded',sans-serif; font-size:20px; font-weight:600; }
+  .section-count { color:var(--text3); font-size:13px; }
+
+  /* SUBCATEGORY FILTER TABS */
+  .filter-tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:24px; }
+  .filter-tab {
+    padding:6px 16px; border-radius:20px; font-size:12px; font-weight:600;
+    cursor:pointer; transition:all .2s; border:1px solid var(--border);
+    color:var(--text3); background:transparent; letter-spacing:.3px;
+  }
+  .filter-tab:hover { border-color:var(--text3); color:var(--text2); }
+  .filter-tab.active { background:var(--accent); border-color:var(--accent); color:#000; }
+
+  /* GRID */
+  .products-grid {
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:20px;
+  }
+
+  /* PRODUCT CARD */
+  .product-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    overflow:hidden; transition:all .25s; position:relative;
+  }
+  .product-card:hover { border-color:rgba(255,107,0,.4); box-shadow:0 8px 32px rgba(0,0,0,.4); transform:translateY(-2px); }
+  .product-img {
+    width:100%; aspect-ratio:4/3; object-fit:cover;
+    background:var(--surface2); display:flex; align-items:center; justify-content:center;
+    position:relative; overflow:hidden; cursor:pointer;
+  }
+  .product-img img { width:100%; height:100%; object-fit:cover; transition:transform .3s; }
+  .product-card:hover .product-img img { transform:scale(1.04); }
+  .product-img .img-placeholder {
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+    color:var(--text3); font-size:12px;
+  }
+  .product-img .img-placeholder .icon { font-size:36px; }
+  .upload-overlay {
+    position:absolute; inset:0; background:rgba(0,0,0,.6);
+    display:flex; align-items:center; justify-content:center;
+    opacity:0; transition:opacity .2s; cursor:pointer;
+    font-size:12px; color:white; gap:6px; flex-direction:column;
+  }
+  .product-img:hover .upload-overlay { opacity:1; }
+  .upload-overlay .up-icon { font-size:24px; }
+  .upload-input { display:none; }
+
+  .card-body { padding:16px; }
+  .product-num { font-size:10px; color:var(--text3); letter-spacing:1px; text-transform:uppercase; margin-bottom:4px; }
+  .product-name {
+    font-family:'Unbounded',sans-serif; font-size:14px; font-weight:600;
+    line-height:1.3; margin-bottom:6px; cursor:pointer;
+  }
+  .product-name:hover { color:var(--accent); }
+  .product-desc { font-size:12px; color:var(--text2); line-height:1.5; margin-bottom:14px; }
+
+  /* TABS */
+  .card-tabs { border-top:1px solid var(--border); }
+  .tab-headers { display:flex; border-bottom:1px solid var(--border); }
+  .tab-btn {
+    flex:1; padding:8px 4px; font-size:10px; font-weight:600; letter-spacing:.5px;
+    text-transform:uppercase; color:var(--text3); cursor:pointer;
+    border-bottom:2px solid transparent; transition:all .15s; text-align:center;
+    background:none; border:none; border-bottom:2px solid transparent;
+    color:var(--text3);
+  }
+  .tab-btn:hover { color:var(--text2); }
+  .tab-btn.active { color:var(--accent); border-bottom-color:var(--accent); }
+  .tab-content { padding:10px 16px; min-height:60px; font-size:12px; color:var(--text2); }
+  .tab-pane { display:none; }
+  .tab-pane.active { display:block; }
+  .tab-link {
+    display:inline-flex; align-items:center; gap:6px; color:var(--accent);
+    font-size:12px; cursor:pointer; text-decoration:none;
+    padding:4px 10px; border-radius:6px; border:1px solid rgba(255,107,0,.3);
+    transition:all .2s;
+  }
+  .tab-link:hover { background:rgba(255,107,0,.1); }
+  .tab-files { display:flex; flex-direction:column; gap:6px; }
+  .tab-file-item {
+    display:flex; align-items:center; gap:8px; font-size:11px; color:var(--text2);
+  }
+  .tab-file-item .file-icon { font-size:16px; }
+  .editable-field {
+    background:transparent; border:none; border-bottom:1px dashed var(--border);
+    color:var(--text2); font-size:12px; font-family:'Golos Text',sans-serif;
+    width:100%; padding:2px 0; outline:none; transition:border-color .2s;
+  }
+  .editable-field:focus { border-bottom-color:var(--accent); color:var(--text); }
+  .editable-url { color:var(--accent); }
+  .edit-hint { font-size:10px; color:var(--text3); margin-top:4px; }
+
+  /* PRICE BLOCK */
+  .price-block {
+    display:flex; align-items:flex-end; justify-content:space-between;
+    padding:12px 16px; border-top:1px solid var(--border);
+    background:rgba(0,0,0,.2);
+  }
+  .prices { }
+  .price-original { font-size:11px; color:var(--text3); text-decoration:line-through; }
+  .price-discount { font-family:'Unbounded',sans-serif; font-size:18px; font-weight:700; color:var(--accent); }
+  .price-base { font-family:'Unbounded',sans-serif; font-size:18px; font-weight:700; color:var(--text); }
+  .price-unit { font-size:10px; color:var(--text3); }
+  .discount-badge {
+    font-size:10px; font-weight:700; background:var(--accent); color:#000;
+    padding:2px 7px; border-radius:20px; margin-left:6px;
+  }
+  .add-cart-btn {
+    display:flex; align-items:center; gap:6px; cursor:pointer;
+    background:var(--accent); color:#000; font-weight:700; font-size:12px;
+    padding:8px 14px; border-radius:8px; border:none; font-family:'Golos Text',sans-serif;
+    transition:all .2s;
+  }
+  .add-cart-btn:hover { background:var(--accent2); transform:scale(1.05); }
+  .qty-ctrl { display:flex; align-items:center; gap:6px; }
+  .qty-btn {
+    width:28px; height:28px; border-radius:6px; border:1px solid var(--border);
+    background:var(--surface2); color:var(--text); cursor:pointer; font-size:16px;
+    display:flex; align-items:center; justify-content:center; transition:all .15s;
+  }
+  .qty-btn:hover { border-color:var(--accent); color:var(--accent); }
+  .qty-num { font-weight:600; min-width:20px; text-align:center; font-size:14px; }
+
+  /* CART MODAL */
+  .cart-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:200;
+    display:none; align-items:flex-start; justify-content:flex-end;
+    backdrop-filter:blur(4px);
+  }
+  .cart-overlay.open { display:flex; }
+  .cart-panel {
+    width:480px; height:100vh; background:var(--surface);
+    border-left:1px solid var(--border); padding:0;
+    display:flex; flex-direction:column; overflow:hidden;
+    animation:slideIn .25s ease;
+  }
+  @keyframes slideIn { from{transform:translateX(100%)} to{transform:translateX(0)} }
+  .cart-head {
+    display:flex; align-items:center; gap:12px; padding:20px 24px;
+    border-bottom:1px solid var(--border);
+  }
+  .cart-head h2 { font-family:'Unbounded',sans-serif; font-size:16px; flex:1; }
+  .cart-close { cursor:pointer; font-size:20px; color:var(--text3); transition:color .2s; background:none; border:none; color:var(--text3); }
+  .cart-close:hover { color:var(--text); }
+  .cart-items { flex:1; overflow-y:auto; padding:16px 24px; }
+  .cart-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; gap:12px; color:var(--text3); }
+  .cart-empty .big-icon { font-size:64px; }
+  .cart-item {
+    display:flex; gap:12px; padding:12px 0; border-bottom:1px solid var(--border);
+  }
+  .cart-item-img {
+    width:60px; height:60px; border-radius:8px; overflow:hidden;
+    background:var(--surface2); flex-shrink:0;
+  }
+  .cart-item-img img { width:100%; height:100%; object-fit:cover; }
+  .cart-item-info { flex:1; }
+  .cart-item-name { font-size:13px; font-weight:600; margin-bottom:2px; }
+  .cart-item-num { font-size:10px; color:var(--text3); margin-bottom:6px; }
+  .cart-item-bottom { display:flex; align-items:center; gap:8px; }
+  .cart-item-price { font-weight:700; color:var(--accent); font-size:14px; }
+  .cart-item-remove { margin-left:auto; cursor:pointer; color:var(--text3); font-size:16px; background:none; border:none; transition:color .2s; }
+  .cart-item-remove:hover { color:var(--red); }
+
+  /* DISCOUNT INFO */
+  .discount-info {
+    background:var(--surface2); border:1px solid var(--border);
+    border-radius:10px; margin:0 24px 16px; padding:14px 16px;
+  }
+  .discount-info h4 { font-size:12px; font-weight:600; color:var(--text2); margin-bottom:10px; letter-spacing:.5px; }
+  .discount-tiers { display:flex; flex-direction:column; gap:4px; }
+  .discount-tier {
+    display:flex; justify-content:space-between; align-items:center;
+    font-size:11px; color:var(--text3); padding:4px 0;
+    border-bottom:1px solid var(--border);
+  }
+  .discount-tier:last-child { border:none; }
+  .discount-tier.current-tier { color:var(--accent); font-weight:600; }
+  .discount-tier .tier-pct { font-weight:700; }
+  .progress-bar-wrap { margin-top:10px; }
+  .progress-label { display:flex; justify-content:space-between; font-size:10px; color:var(--text3); margin-bottom:4px; }
+  .progress-bar { height:4px; background:var(--border); border-radius:2px; overflow:hidden; }
+  .progress-fill { height:100%; background:var(--accent); border-radius:2px; transition:width .4s; }
+  .next-tier-msg { font-size:11px; color:var(--text2); margin-top:6px; }
+
+  /* CART FOOTER */
+  .cart-footer { padding:16px 24px; border-top:1px solid var(--border); }
+  .totals-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  .totals-label { font-size:13px; color:var(--text2); }
+  .totals-val { font-size:13px; font-weight:600; }
+  .totals-discount { color:var(--green); }
+  .totals-final { font-family:'Unbounded',sans-serif; font-size:20px; color:var(--accent); }
+  .checkout-btn {
+    width:100%; margin-top:12px; padding:14px;
+    background:var(--accent); color:#000; font-weight:700; font-size:14px;
+    font-family:'Unbounded',sans-serif; border:none; border-radius:10px; cursor:pointer;
+    transition:all .2s; letter-spacing:.5px;
+  }
+  .checkout-btn:hover { background:var(--accent2); transform:scale(1.01); }
+
+  /* MODAL for product detail */
+  .modal-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,.8); z-index:300;
+    display:none; align-items:center; justify-content:center;
+    backdrop-filter:blur(6px); padding:24px;
+  }
+  .modal-overlay.open { display:flex; }
+  .modal-box {
+    background:var(--surface); border:1px solid var(--border); border-radius:16px;
+    width:100%; max-width:700px; max-height:90vh; overflow-y:auto;
+    animation:fadeUp .25s ease;
+  }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+  .modal-header {
+    display:flex; align-items:center; gap:12px; padding:20px 24px;
+    border-bottom:1px solid var(--border); position:sticky; top:0;
+    background:var(--surface); z-index:1;
+  }
+  .modal-header h2 { font-family:'Unbounded',sans-serif; font-size:16px; flex:1; }
+  .modal-close { cursor:pointer; background:none; border:none; font-size:22px; color:var(--text3); }
+  .modal-close:hover { color:var(--text); }
+  .modal-body { padding:24px; }
+  .modal-img-wrap { width:100%; aspect-ratio:16/9; border-radius:10px; overflow:hidden; background:var(--surface2); margin-bottom:20px; position:relative; }
+  .modal-img-wrap img { width:100%; height:100%; object-fit:cover; }
+  .modal-upload-btn {
+    position:absolute; bottom:12px; right:12px;
+    background:rgba(0,0,0,.7); border:1px solid var(--border); border-radius:8px;
+    color:var(--text); padding:6px 12px; font-size:11px; cursor:pointer;
+    display:flex; align-items:center; gap:6px;
+  }
+  .modal-upload-btn:hover { border-color:var(--accent); color:var(--accent); }
+  .modal-field { margin-bottom:16px; }
+  .modal-field label { display:block; font-size:10px; color:var(--text3); letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; }
+  .modal-input {
+    width:100%; background:var(--surface2); border:1px solid var(--border);
+    border-radius:8px; padding:10px 12px; color:var(--text); font-size:14px;
+    font-family:'Golos Text',sans-serif; outline:none; transition:border-color .2s;
+  }
+  .modal-input:focus { border-color:var(--accent); }
+  textarea.modal-input { resize:vertical; min-height:80px; }
+  .modal-save-btn {
+    background:var(--accent); color:#000; font-weight:700; font-size:13px;
+    padding:10px 24px; border-radius:8px; border:none; cursor:pointer;
+    font-family:'Golos Text',sans-serif; transition:all .2s;
+  }
+  .modal-save-btn:hover { background:var(--accent2); }
+
+  .tab-upload-btn {
+    display:inline-flex; align-items:center; gap:6px;
+    background:var(--surface2); border:1px dashed var(--border); border-radius:8px;
+    color:var(--text2); font-size:11px; padding:7px 14px; cursor:pointer;
+    transition:all .2s; font-family:'Golos Text',sans-serif;
+  }
+  .tab-upload-btn:hover { border-color:var(--accent); color:var(--accent); }
+
+  /* COLOR CHIPS */
+  .card-colors {
+    display:flex; flex-wrap:wrap; gap:5px; padding:8px 12px 0;
+  }
+  .card-colors.single-color {
+    display:flex; align-items:center; gap:6px; color:var(--text3); font-size:11px;
+  }
+  .color-chip {
+    display:flex; align-items:center; gap:5px; padding:4px 10px;
+    border:1px solid var(--border); border-radius:20px; font-size:11px; font-weight:500;
+    color:var(--text2); cursor:pointer; background:var(--surface2); transition:all .15s;
+    font-family:'Golos Text',sans-serif;
+  }
+  .color-chip:hover { border-color:var(--text3); }
+  .color-chip.active { border-color:var(--accent); color:var(--accent); background:rgba(255,107,0,.08); }
+  .color-dot {
+    width:10px; height:10px; border-radius:50%; flex-shrink:0;
+    border:1px solid rgba(255,255,255,.15);
+  }
+
+  /* VM color chips */
+  .vm-colors { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+  .vm-color-chip {
+    display:flex; align-items:center; gap:6px; padding:6px 14px;
+    border:1px solid var(--border); border-radius:20px; font-size:12px; font-weight:500;
+    color:var(--text2); cursor:pointer; background:var(--surface2); transition:all .15s;
+    font-family:'Golos Text',sans-serif;
+  }
+  .vm-color-chip:hover { border-color:var(--text3); }
+  .vm-color-chip.active { border-color:var(--accent); color:var(--accent); background:rgba(255,107,0,.1); }
+
+  /* VIEW MODAL */
+  .view-modal-box {
+    max-width:820px;
+  }
+  .view-modal-num {
+    font-size:10px; color:var(--text3); letter-spacing:1.5px; text-transform:uppercase;
+    background:var(--surface2); padding:3px 10px; border-radius:20px; border:1px solid var(--border);
+    white-space:nowrap; margin-right:8px; flex-shrink:0;
+  }
+  .vm-edit-btn {
+    background:transparent; border:1px solid var(--border); border-radius:8px;
+    color:var(--text2); font-size:12px; padding:6px 14px; cursor:pointer;
+    font-family:'Golos Text',sans-serif; transition:all .2s; white-space:nowrap; flex-shrink:0;
+  }
+  .vm-edit-btn:hover { border-color:var(--accent); color:var(--accent); }
+  .view-modal-body {
+    display:grid; grid-template-columns:1fr 1fr; gap:0;
+  }
+  .vm-left { padding:24px; border-right:1px solid var(--border); }
+  .vm-right { padding:24px; display:flex; flex-direction:column; gap:20px; }
+
+  /* VM image */
+  .vm-img {
+    width:100%; aspect-ratio:4/3; border-radius:12px; overflow:hidden;
+    background:var(--surface2); display:flex; align-items:center; justify-content:center;
+    margin-bottom:16px; position:relative; cursor:pointer;
+  }
+  .vm-img img { width:100%; height:100%; object-fit:cover; }
+  .vm-img .img-placeholder { display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--text3); }
+  .vm-img .img-placeholder span:first-child { font-size:52px; }
+  .vm-img:hover .upload-overlay { opacity:1; }
+  .vm-desc { font-size:13px; color:var(--text2); line-height:1.7; margin-bottom:16px; }
+
+  /* VM tabs */
+  .vm-tabs { border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .vm-tab-headers { display:flex; background:var(--surface2); }
+  .vm-tab-btn {
+    flex:1; padding:9px 4px; font-size:10px; font-weight:700; letter-spacing:.5px;
+    text-transform:uppercase; color:var(--text3); cursor:pointer; text-align:center;
+    background:none; border:none; border-bottom:2px solid transparent;
+    transition:all .15s;
+  }
+  .vm-tab-btn:hover { color:var(--text2); }
+  .vm-tab-btn.active { color:var(--accent); border-bottom-color:var(--accent); background:var(--surface); }
+  .vm-tab-content { padding:14px 16px; min-height:70px; font-size:12px; color:var(--text2); }
+  .vm-tab-pane { display:none; }
+  .vm-tab-pane.active { display:flex; flex-direction:column; gap:8px; }
+
+  /* PRICE TABLE in view modal */
+  .vm-price-header {
+    font-size:10px; font-weight:700; color:var(--text3); letter-spacing:1px;
+    text-transform:uppercase; margin-bottom:10px;
+  }
+  .vm-price-table { width:100%; border-collapse:collapse; }
+  .vm-price-table th {
+    font-size:10px; color:var(--text3); font-weight:600; letter-spacing:.5px;
+    text-transform:uppercase; text-align:left; padding:6px 8px;
+    border-bottom:1px solid var(--border);
+  }
+  .vm-price-table td {
+    padding:7px 8px; font-size:13px; border-bottom:1px solid rgba(42,48,64,.6);
+    transition:background .15s;
+  }
+  .vm-price-table tr:last-child td { border-bottom:none; }
+  .vm-price-table tr.tier-active td { background:rgba(255,107,0,.08); }
+  .vm-price-table tr.tier-active td.tier-final { color:var(--accent); font-weight:700; font-family:'Unbounded',sans-serif; }
+  .vm-price-table tr.tier-active td.tier-range { color:var(--accent2); font-weight:600; }
+  .vm-price-table tr.tier-active td.tier-pct { color:var(--green); font-weight:700; }
+  .tier-badge-active {
+    display:inline-block; background:var(--accent); color:#000; font-size:9px; font-weight:700;
+    padding:1px 6px; border-radius:10px; margin-left:6px; vertical-align:middle;
+  }
+  .vm-price-table td.tier-original { color:var(--text3); text-decoration:line-through; font-size:11px; }
+  .vm-price-table td.tier-final { font-weight:600; }
+
+  /* Current cart price box */
+  .vm-cart-price-box {
+    background:linear-gradient(135deg, rgba(255,107,0,.12), rgba(255,107,0,.04));
+    border:1px solid rgba(255,107,0,.3); border-radius:12px; padding:16px;
+  }
+  .vm-cart-price-label { font-size:10px; color:var(--text3); letter-spacing:1px; text-transform:uppercase; margin-bottom:8px; }
+  .vm-cart-price-row { display:flex; align-items:baseline; gap:10px; margin-bottom:4px; }
+  .vm-cart-price-main { font-family:'Unbounded',sans-serif; font-size:26px; font-weight:700; color:var(--accent); }
+  .vm-cart-price-unit { font-size:12px; color:var(--text3); }
+  .vm-cart-original { font-size:12px; color:var(--text3); text-decoration:line-through; }
+  .vm-cart-saving { font-size:12px; color:var(--green); font-weight:600; }
+  .vm-cart-discount-info { font-size:11px; color:var(--text2); margin-top:6px; }
+
+  /* add to cart in view modal */
+  .vm-cart-actions { display:flex; gap:10px; align-items:center; }
+  .vm-add-btn {
+    flex:1; padding:12px; background:var(--accent); color:#000;
+    font-weight:700; font-size:13px; border:none; border-radius:10px;
+    cursor:pointer; font-family:'Golos Text',sans-serif; transition:all .2s;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .vm-add-btn:hover { background:var(--accent2); transform:translateY(-1px); }
+  .vm-qty-ctrl { display:flex; align-items:center; gap:8px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:4px 8px; }
+
+  @media (max-width: 700px) {
+    .view-modal-body { grid-template-columns:1fr; }
+    .vm-left { border-right:none; border-bottom:1px solid var(--border); }
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width:6px; height:6px; }
+  ::-webkit-scrollbar-track { background:var(--bg); }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+  ::-webkit-scrollbar-thumb:hover { background:var(--text3); }
+
+  /* TOAST */
+  .toast {
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--surface2); border:1px solid var(--border); border-radius:10px;
+    padding:10px 20px; font-size:13px; font-weight:600;
+    opacity:0; transition:all .3s; pointer-events:none; z-index:500;
+    white-space:nowrap;
+  }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast.success { border-color:var(--green); color:var(--green); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">Flexy<span>Pro</span></div>
+  <div class="spacer"></div>
+  <div class="header-actions">
+    <div class="cart-btn" onclick="openCart()">
+      <span>🛒</span>
+      <span>Корзина</span>
+      <span class="cart-count" id="cartCount">0</span>
+      <span class="cart-total" id="cartTotal">0 ₽</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+
+<!-- SIDEBAR -->
+<aside>
+  <div id="sidebarNav"></div>
+</aside>
+
+<!-- MAIN -->
+<main>
+  <div class="section-header">
+    <div>
+      <div class="section-title" id="currentCatTitle">Для натяжных потолков</div>
+    </div>
+    <div class="section-count" id="productCount"></div>
+  </div>
+  <div class="filter-tabs" id="filterTabs"></div>
+  <div class="products-grid" id="productsGrid"></div>
+</main>
+</div>
+
+<!-- CART PANEL -->
+<div class="cart-overlay" id="cartOverlay" onclick="closeCartOutside(event)">
+  <div class="cart-panel">
+    <div class="cart-head">
+      <h2>🛒 Корзина</h2>
+      <button class="cart-close" onclick="closeCart()">✕</button>
+    </div>
+    <div class="cart-items" id="cartItemsList"></div>
+    <div class="discount-info">
+      <h4>Система скидок</h4>
+      <div class="discount-tiers" id="discountTiers"></div>
+      <div class="progress-bar-wrap">
+        <div class="progress-label">
+          <span id="progressFrom"></span>
+          <span id="progressTo"></span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+        <div class="next-tier-msg" id="nextTierMsg"></div>
+      </div>
+    </div>
+    <div class="cart-footer">
+      <div class="totals-row"><span class="totals-label">Итого без скидки</span><span class="totals-val" id="cartSubtotal">0 ₽</span></div>
+      <div class="totals-row"><span class="totals-label">Скидка <span id="discountPctLabel">0%</span></span><span class="totals-val totals-discount" id="cartDiscountAmt">– 0 ₽</span></div>
+      <div class="totals-row" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
+        <span class="totals-label" style="font-weight:700;color:var(--text)">К оплате</span>
+        <span class="totals-final" id="cartFinal">0 ₽</span>
+      </div>
+      <button class="checkout-btn">Оформить заказ</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>✏️ Редактировать товар</h2>
+      <button class="modal-close" onclick="closeEditModal()">✕</button>
+    </div>
+    <div class="modal-body" id="editModalBody"></div>
+  </div>
+</div>
+
+<!-- PRODUCT VIEW MODAL -->
+<div class="modal-overlay" id="viewModal">
+  <div class="modal-box view-modal-box">
+    <div class="modal-header">
+      <div class="view-modal-num" id="vmNum"></div>
+      <h2 id="vmName" style="flex:1;font-size:15px;line-height:1.3"></h2>
+      <button class="vm-edit-btn" id="vmEditBtn">✏️ Изменить</button>
+      <button class="modal-close" onclick="closeViewModal()">✕</button>
+    </div>
+    <div class="view-modal-body" id="viewModalBody"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const CATEGORIES = [
+  {
+    id:'ceiling', label:'Решения для натяжных потолков', icon:'🪟',
+    subs:['Все','Карнизные','Световые','Теневые','Парящие','Трековые','Контурные','Закладные','Бесщелевые','Классические','Нишевые','Многоуровневые','Другие']
+  },
+  {
+    id:'gkl', label:'Решения для гипсокартона', icon:'🧱',
+    subs:['Все','Световые','Теневые','Плинтусы','Парящие','Контурные']
+  },
+  {
+    id:'vent', label:'Вентиляционные решения', icon:'🌀',
+    subs:[]
+  },
+  {
+    id:'izi', label:'Система IZI', icon:'✨',
+    subs:['Все','Световые','Теневые','Трековые','Карнизные','Нишевые']
+  },
+  {
+    id:'track48', label:'Магнитно-трековая система 48В', icon:'🔆',
+    subs:['Все','Светильники','Коннекторы','Блоки питания','Аксессуары']
+  },
+  {
+    id:'track220', label:'Трековая система 220В', icon:'💡',
+    subs:['Все','Светильники','Коннекторы','Блоки питания','Аксессуары']
+  },
+  {
+    id:'partitions', label:'Декоративные перегородки', icon:'🏛️',
+    subs:[]
+  },
+  {
+    id:'hatches', label:'Люки', icon:'🚪',
+    subs:[]
+  },
+  {
+    id:'tools', label:'Инструменты', icon:'🔧',
+    subs:[]
+  },
+  {
+    id:'parts', label:'Комплектующие', icon:'🔩',
+    subs:['Все','Торцевые','Экраны','Вставки','Саморезы','Светодиодная лента','Замок','Тросы','Крючки','Другие']
+  }
+];
+
+const DISCOUNT_TIERS = [
+  {from:0, to:50000, pct:0},
+  {from:50000, to:100000, pct:5},
+  {from:100000, to:250000, pct:10},
+  {from:250000, to:500000, pct:15},
+  {from:500000, to:1000000, pct:20},
+  {from:1000000, to:Infinity, pct:25}
+];
+
+function getDiscount(sum) {
+  for(let i = DISCOUNT_TIERS.length-1; i >= 0; i--) {
+    if(sum >= DISCOUNT_TIERS[i].from) return DISCOUNT_TIERS[i].pct;
+  }
+  return 0;
+}
+
+// Product database
+let PRODUCTS = [
+  // ══════════════════════════════════════════════
+  // НАТЯЖНЫЕ ПОТОЛКИ — КАРНИЗНЫЕ
+  // ══════════════════════════════════════════════
+  {id:'c001', cat:'ceiling', sub:'Карнизные', num:'8845', name:'BORZZ KARNIZ 45 NEW', desc:'Профиль для изготовления скрытых карнизных ниш с двумя пазами под установку штор и тюля. Увеличенная глубина и расстояние между камерами 45 мм обеспечивают плавный и бесшумный ход бегунков. Пазы под гарпун закрываются PVC-вставкой. Цвет: чёрный, белый мат. Длина: 2,2 м / 3,2 м / 3,6 м. Кол-во в упаковке: 2 шт.', price:1248, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Чёрный мат', 'Белый мат']},
+  {id:'c002', cat:'ceiling', sub:'Карнизные', num:'3887', name:'BORZZ KARNIZ P45 NEW', desc:'Профиль для изготовления скрытых п-образных карнизных ниш с двумя пазами под установку штор и тюля. Увеличенная глубина и расстояние между камерами 45 мм. Пазы под гарпун закрываются PVC-вставкой. Цвет: чёрный, белый мат. Длина: 2,2 м / 3,2 м / 3,6 м. Кол-во в упаковке: 2 шт.', price:1448, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Чёрный мат', 'Белый мат']},
+  {id:'c003', cat:'ceiling', sub:'Карнизные', num:'3889', name:'BORZZ KARNIZ ONE NEW', desc:'Однорядный карнизный профиль для установки штор. Формирует нишу глубиной 12,5 мм. Пазы под гарпун закрываются PVC-вставкой. Цвет: чёрный, белый мат. Длина: 2 м. Кол-во в упаковке: 2 шт.', price:598, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Чёрный мат', 'Белый мат']},
+  {id:'c004', cat:'ceiling', sub:'Карнизные', num:'ПФ 0040', name:'GARDINA2 01', desc:'Профиль для изготовления скрытых карнизных ниш с двумя пазами для установки штор и гардин. Для гарпунной системы крепления полотна с нижней заправкой. Цвет: белый глянец. Длина: 2,2 м / 3,2 м. Кол-во в упаковке: 4 шт.', price:898, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Белый глянец']},
+  {id:'c005', cat:'ceiling', sub:'Карнизные', num:'ПФ 8048', name:'GARDINA2 02', desc:'Профиль для изготовления скрытых карнизных ниш с двумя пазами для установки штор и гардин. Для гарпунной системы крепления полотна с боковой заправкой. Цвет: белый глянец, чёрный мат. Длина: 2,2 м / 2,5 м / 3,2 м / 3,6 м.', price:888, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Белый глянец', 'Чёрный мат']},
+  {id:'c006', cat:'ceiling', sub:'Карнизные', num:'ПФ 8243', name:'GARDINA3 03', desc:'Профиль для изготовления скрытых карнизных ниш с тремя пазами для установки штор и гардин. Для гарпунной системы крепления полотна с боковой заправкой. Цвет: белый глянец, чёрный мат.', price:1088, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Белый глянец', 'Чёрный мат']},
+  {id:'c007', cat:'ceiling', sub:'Карнизные', num:'ПФ 0044', name:'GARDINA3 04', desc:'Профиль для изготовления скрытых карнизных ниш с тремя пазами для установки штор и гардин. Для гарпунной системы крепления полотна с нижней заправкой. Цвет: белый глянец. Длина: 2,2 м / 3,2 м.', price:988, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Белый глянец']},
+  {id:'c008', cat:'ceiling', sub:'Карнизные', num:'ПФ 122-311', name:'GARDINA2 05', desc:'Профиль для изготовления скрытых карнизных ниш с подсветкой с двумя пазами для установки штор и гардин. Гарпунная система с боковой заправкой. Цвет: белый глянец. Длина: 2,2 м / 3,2 м.', price:1138, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Белый глянец']},
+  {id:'c009', cat:'ceiling', sub:'Карнизные', num:'ПФ 11058', name:'GARDINA2 05 2.0', desc:'Профиль для изготовления скрытых карнизных ниш с подсветкой с двумя пазами для установки штор и гардин. Гарпунная система с боковой заправкой. Цвет: белый муар / чёрный муар.', price:1248, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Белый муар', 'Чёрный муар']},
+  {id:'c010', cat:'ceiling', sub:'Карнизные', num:'ПФ 10175', name:'SHTORKA 01', desc:'Однорядный карнизный профиль для установки штор и гардин. Для гарпунной системы крепления полотна. Цвет: белый мат., чёрный мат. Длина: 2 м. Кол-во в упаковке: 20 шт.', price:328, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Белый мат', 'Чёрный мат']},
+  {id:'c011', cat:'ceiling', sub:'Карнизные', num:'11263', name:'STANDART01 60 LED', desc:'Профиль для изготовления прямых ниш для штор с подсветкой с последующей установкой накладных карнизов. Для гарпунной системы крепления полотна. Цвет: без покраски. Длина: 2 м.', price:1388, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c012', cat:'ceiling', sub:'Карнизные', num:'11262', name:'STANDART01 80 LED', desc:'Профиль для изготовления прямых ниш для штор с подсветкой с последующей установкой накладных карнизов. Для гарпунной системы крепления полотна. Цвет: без покраски. Длина: 2 м.', price:1758, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c013', cat:'ceiling', sub:'Карнизные', num:'11312', name:'STANDART02 60 LED', desc:'Профиль для изготовления прямых ниш для штор с подсветкой с последующей установкой накладных карнизов. Цвет: белый, чёрный. Длина: 2 м. Кол-во в упаковке: 6 м.', price:1788, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Белый', 'Чёрный']},
+  {id:'c014', cat:'ceiling', sub:'Карнизные', num:'11313', name:'STANDART02 80 LED', desc:'Профиль для изготовления прямых ниш для штор с подсветкой с последующей установкой накладных карнизов. Цвет: белый, чёрный. Длина: 2 м. Кол-во в упаковке: 4 м.', price:2268, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Белый', 'Чёрный']},
+  {id:'c015', cat:'ceiling', sub:'Карнизные', num:'11261', name:'STANDART PLUS 60', desc:'Доборная планка для STANDART01 LED 60/80, STANDART02 LED 60/80. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 12 м.', price:498, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c016', cat:'ceiling', sub:'Карнизные', num:'11825', name:'STANDART EURO 05 NEW', desc:'Стеновой теневой профиль для создания ниш из листовых материалов или профилей STANDART01, STANDART02, STANDART PLUS. Цвет: чёрный. Длина: 2 м. Кол-во в упаковке: 20 м.', price:348, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Чёрный']},
+  {id:'c017', cat:'ceiling', sub:'Карнизные', num:'11826', name:'STANDART KLASSE NEW', desc:'Стеновой профиль под вставку для создания ниш из листовых материалов или профилей STANDART01, STANDART02, STANDART PLUS. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 24 м.', price:208, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c018', cat:'ceiling', sub:'Карнизные', num:'11827', name:'STANDART SMART NEW', desc:'Ответный профиль (горизонтальная переставная планка) для стеновых профилей STANDART EURO 05 и STANDART KLASSE. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 60 м.', price:138, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+
+  // ══════════════════════════════════════════════
+  // НАТЯЖНЫЕ ПОТОЛКИ — СВЕТОВЫЕ
+  // ══════════════════════════════════════════════
+  {id:'c019', cat:'ceiling', sub:'Световые', num:'ПФ 3881', name:'LINE 30 ULTRA NEW', desc:'Ультратонкий профиль высотой 22 мм интегрированного линейного освещения для натяжных потолков с гарпунной системой крепления полотна. Используется в качестве основного источника света. Цвет: без покраски. Длина: 2 м.', price:288, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c020', cat:'ceiling', sub:'Световые', num:'ПФ 3649', name:'BORZZ LIGHT 30 NEW', desc:'Ультратонкий профиль высотой 22 мм интегрированного линейного освещения для натяжных потолков с гарпунной системой крепления полотна. Используется в качестве основного источника света. Цвет: без покраски. Длина: 2 м.', price:548, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c021', cat:'ceiling', sub:'Световые', num:'ПФ 10950', name:'LINE 30M', desc:'Разделительный профиль для натяжных потолков с гарпунной системой крепления полотна. Для изготовления световых линий. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 10 м.', price:438, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c022', cat:'ceiling', sub:'Световые', num:'ПФ 11343', name:'LINE 22M', desc:'Разделительный профиль для натяжных потолков с гарпунной системой крепления полотна. Для изготовления световых линий. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 10 м.', price:348, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c023', cat:'ceiling', sub:'Световые', num:'ПФ 7140', name:'LINE 15', desc:'Разделительный профиль для натяжных потолков с гарпунной системой крепления полотна. Для изготовления световых линий. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 10 м.', price:428, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c024', cat:'ceiling', sub:'Световые', num:'ПФ 6838', name:'LINE 30', desc:'Разделительный профиль для натяжных потолков с гарпунной системой крепления полотна. Для изготовления световых линий. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 10 м.', price:438, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c025', cat:'ceiling', sub:'Световые', num:'ПФ 7321', name:'LINE SLIM 30', desc:'Разделительный профиль для натяжных потолков с гарпунной системой крепления полотна. Для изготовления световых линий. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 10 м.', price:368, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c026', cat:'ceiling', sub:'Световые', num:'ПФ 7320', name:'LINE 50', desc:'Разделительный профиль для натяжных потолков с гарпунной системой крепления полотна. Для изготовления световых линий. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 8 м.', price:488, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c027', cat:'ceiling', sub:'Световые', num:'ПФ 2681', name:'SVET 30', desc:'Универсальный профиль для изготовления накладных, подвесных и встраиваемых световых линий и светильников. Цвет: без покраски / чёрный муар / белый муар. Длина: 2 м. Кол-во в упаковке: 6 м / 12 м.', price:368, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски', 'Чёрный муар', 'Белый муар']},
+  {id:'c028', cat:'ceiling', sub:'Световые', num:'ПФ 2682', name:'SVET 50', desc:'Универсальный профиль для изготовления накладных, подвесных и встраиваемых световых линий и светильников. Цвет: без покраски / чёрный муар. Длина: 2 м. Кол-во в упаковке: 12 м.', price:448, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски', 'Чёрный муар']},
+
+  // ══════════════════════════════════════════════
+  // НАТЯЖНЫЕ ПОТОЛКИ — ТЕНЕВЫЕ
+  // ══════════════════════════════════════════════
+  {id:'c029', cat:'ceiling', sub:'Теневые', num:'ПФ 8244', name:'EURO 01', desc:'Стеновой профиль с теневым зазором для натяжных потолков с гарпунной системой крепления полотна. Цвет: чёрный мат. Длина: 2 м. Кол-во в упаковке: 50 м.', price:268, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Чёрный мат']},
+  {id:'c030', cat:'ceiling', sub:'Теневые', num:'ПФ 7206', name:'EURO 02', desc:'Стеновой профиль с теневым зазором для натяжных потолков с гарпунной системой крепления полотна. Цвет: без покраски / чёрный мат. Длина: 2 м. Кол-во в упаковке: 50 м.', price:188, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски', 'Чёрный мат']},
+  {id:'c031', cat:'ceiling', sub:'Теневые', num:'ПФ 0043', name:'EURO 03', desc:'Профиль с теневым зазором для натяжных потолков с гарпунной системой крепления полотна. Цвет: чёрный мат. Длина: 2 м. Кол-во в упаковке: 50 м.', price:238, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Чёрный мат']},
+  {id:'c032', cat:'ceiling', sub:'Теневые', num:'ПФ 10635', name:'EURO 04', desc:'Разделительный профиль с теневым зазором для натяжных потолков с гарпунной системой крепления полотна. Цвет: без покраски / чёрный муар. Длина: 2 м. Кол-во в упаковке: 10 м.', price:368, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски', 'Чёрный муар']},
+  {id:'c033', cat:'ceiling', sub:'Теневые', num:'ПФ 8587', name:'EURO 05', desc:'Стеновой профиль с теневым зазором для натяжных потолков с гарпунной системой крепления полотна. Цвет: без покраски / чёрный муар. Длина: 2 м. Кол-во в упаковке: 20 м.', price:238, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски', 'Чёрный муар']},
+  {id:'c034', cat:'ceiling', sub:'Теневые', num:'ПФ 3347', name:'EURO 06', desc:'Конструкционный профиль с теневым зазором для натяжных потолков с гарпунной системой крепления полотна. Цвет: чёрный муар. Длина: 2 м. Кол-во в упаковке: 16 м.', price:298, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Чёрный муар']},
+  {id:'c035', cat:'ceiling', sub:'Теневые', num:'ПФ 11586', name:'FLY 04 PLUS NEW', desc:'Конструкционный профиль с теневым зазором и отрывной планкой для натяжных потолков с гарпунной системой крепления полотна. Цвет: чёрный мат. Длина: 2 м. Кол-во в упаковке: 12 м.', price:558, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Чёрный мат']},
+
+  // ══════════════════════════════════════════════
+  // НАТЯЖНЫЕ ПОТОЛКИ — ПАРЯЩИЕ
+  // ══════════════════════════════════════════════
+  {id:'c036', cat:'ceiling', sub:'Парящие', num:'3444', name:'BORZZ FLY MINI NEW', desc:'Стеновой парящий профиль для натяжных потолков с гарпунной системой крепления полотна. Оснащён полкой для светодиодной ленты и креплением под светорассеивающую вставку. Цвет: без покраски / белый мат. / чёрный мат. Длина: 2 м.', price:278, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски', 'Белый мат', 'Чёрный мат']},
+  {id:'c037', cat:'ceiling', sub:'Парящие', num:'3445', name:'BORZZ FLY MAX NEW', desc:'Конструкционный парящий профиль для натяжных потолков с гарпунной системой крепления полотна. Паз для светодиодной ленты закрывается светорассеивающим экраном. Цвет: белый мат. / чёрный мат. Длина: 2 м.', price:548, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Белый мат', 'Чёрный мат']},
+  {id:'c038', cat:'ceiling', sub:'Парящие', num:'ПФ 6675', name:'FLY 01', desc:'Стеновой парящий профиль для натяжных потолков с гарпунной системой крепления полотна. С полкой для светодиодной ленты. Без светорассеивающей вставки. Цвет: без покраски / белый мат. / чёрный мат.', price:228, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски', 'Белый мат', 'Чёрный мат']},
+  {id:'c039', cat:'ceiling', sub:'Парящие', num:'ПФ 8406', name:'FLY 02', desc:'Стеновой парящий профиль для натяжных потолков с гарпунной системой крепления полотна. С полкой для светодиодной ленты и креплением для светорассеивающей вставки. Цвет: без покраски / белый мат. / чёрный мат.', price:278, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски', 'Белый мат', 'Чёрный мат']},
+  {id:'c040', cat:'ceiling', sub:'Парящие', num:'ПФ 2392', name:'FLY 03', desc:'Конструкционный парящий профиль для натяжных потолков с гарпунной системой крепления полотна. С полкой для светодиодной ленты и креплением для светорассеивающей вставки. Цвет: без покраски / белый мат. / чёрный мат.', price:368, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски', 'Белый мат', 'Чёрный мат']},
+  {id:'c041', cat:'ceiling', sub:'Парящие', num:'ПФ 11587', name:'FLY 04 NEW', desc:'Конструкционный парящий профиль для натяжных потолков с гарпунной системой крепления полотна. С пазом для светодиодной ленты и креплением для экрана. Цвет: белый мат. / чёрный мат. Длина: 2 м.', price:668, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Белый мат', 'Чёрный мат']},
+  {id:'c042', cat:'ceiling', sub:'Парящие', num:'ПФ 3672', name:'FLY 05 NEW', desc:'Стеновой парящий профиль для натяжных потолков с гарпунной системой крепления полотна. С пазом для светодиодной ленты и креплением для экрана. Цвет: белый мат. / чёрный мат. Длина: 2 м.', price:328, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Белый мат', 'Чёрный мат']},
+  {id:'c043', cat:'ceiling', sub:'Парящие', num:'ПФ 2965', name:'INTRA AERO NEW', desc:'Парящий профиль с улучшенным самонесущим основанием. Возможна установка светодиодной ленты с последующей установкой светорассеивающего экрана. Цвет: белый мат. / чёрный мат. Длина: 2 м.', price:708, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Белый мат', 'Чёрный мат']},
+  {id:'c044', cat:'ceiling', sub:'Парящие', num:'ПФ 3659', name:'INTRA NISHA 60 NEW', desc:'Профиль для натяжных потолков с гарпунной системой крепления полотна. Паз для гарпуна закрывается декоративной вставкой. Паз для светодиодной ленты закрывается светорассеивающим экраном. Ширина 60 мм. Цвет: белый мат. / чёрный мат.', price:1088, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Белый мат', 'Чёрный мат']},
+  {id:'c045', cat:'ceiling', sub:'Парящие', num:'ПФ 3882', name:'INTRA NISHA 80 NEW', desc:'Профиль для натяжных потолков с гарпунной системой крепления полотна. Паз для гарпуна закрывается декоративной вставкой. Паз для светодиодной ленты закрывается светорассеивающим экраном. Ширина 80 мм. Цвет: белый мат. / чёрный мат.', price:1258, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Белый мат', 'Чёрный мат']},
+  {id:'c046', cat:'ceiling', sub:'Парящие', num:'ПФ 3888', name:'INTRA PLY NEW', desc:'Стеновой профиль с теневым зазором для натяжных потолков с гарпунной системой крепления полотна. Добавлена полка для установки фанеры толщиной 15 мм. Цвет: чёрный мат. Длина: 2 м.', price:308, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Чёрный мат']},
+
+  // ══════════════════════════════════════════════
+  // НАТЯЖНЫЕ ПОТОЛКИ — ТРЕКОВЫЕ
+  // ══════════════════════════════════════════════
+  {id:'c047', cat:'ceiling', sub:'Трековые', num:'3487', name:'BORZZ TRACK 48 NEW', desc:'Низковольтная трековая система освещения для светильников с питанием 48 В для натяжных потолков с гарпунной системой крепления. Паз под гарпун закрывается PVC-вставкой 8 мм. Профиль обеспечивает точную стыковку со всеми профильными системами BORZZ. Цвет: чёрный мат. Длина: 2 м.', price:5188, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Чёрный мат']},
+  {id:'c048', cat:'ceiling', sub:'Трековые', num:'ПФ 8049', name:'TREK 01', desc:'Разделительный профиль для натяжных потолков с гарпунной системой крепления полотна. Для установки однофазной трековой шины. Для изготовления встраиваемых и накладных световых линий, подвесных и накладных светильников. Цвет: без покраски.', price:628, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c049', cat:'ceiling', sub:'Трековые', num:'ПФ 8174', name:'TREK 02', desc:'Профиль Flexy TREK 02 для натяжных потолков с гарпунной системой крепления полотна. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 8 м.', price:1580, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c050', cat:'ceiling', sub:'Трековые', num:'ПФ 8879', name:'TREK 06', desc:'Профиль Flexy TREK 06 для натяжных потолков с гарпунной системой крепления полотна. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 6 м.', price:1458, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+
+  // ══════════════════════════════════════════════
+  // НАТЯЖНЫЕ ПОТОЛКИ — КОНТУРНЫЕ
+  // ══════════════════════════════════════════════
+  {id:'c051', cat:'ceiling', sub:'Контурные', num:'ПФ 5642', name:'KONTUR 01', desc:'Стеновой контурный профиль для натяжных потолков с гарпунной системой крепления полотна. С полкой для светодиодной ленты для подсветки через полотно, направленной вниз. По периметру профиль закрывается стеновой вставкой. Цвет: без покраски. Длина: 2 м.', price:268, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c052', cat:'ceiling', sub:'Контурные', num:'ПФ 6488', name:'KONTUR 02', desc:'Стеновой контурный профиль для натяжных потолков с гарпунной системой крепления полотна. С полкой для светодиодной ленты для подсветки через полотно, направленной в сторону. По периметру профиль закрывается стеновой вставкой. Цвет: без покраски. Длина: 2 м.', price:268, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c053', cat:'ceiling', sub:'Контурные', num:'ПФ 2633', name:'KONTUR 03', desc:'Стеновой контурный профиль для натяжных потолков с гарпунной системой крепления полотна. С полкой для светодиодной ленты направленной вниз. С теневым зазором. Цвет: без покраски / чёрный мат. Длина: 2 м.', price:288, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски', 'Чёрный мат']},
+
+  // ══════════════════════════════════════════════
+  // НАТЯЖНЫЕ ПОТОЛКИ — ЗАКЛАДНЫЕ
+  // ══════════════════════════════════════════════
+  {id:'c054', cat:'ceiling', sub:'Закладные', num:'ПФ 6867', name:'BRUS 01', desc:'Профиль для натяжных потолков с гарпунной системой крепления полотна. Для изготовления конструкций, ниш, обхода сложных стен. C полкой для светодиодной ленты. Цвет: без покраски. Длина: 2 м.', price:398, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c055', cat:'ceiling', sub:'Закладные', num:'ПФ 8245', name:'BRUS 02', desc:'Профиль для натяжных потолков с гарпунной системой крепления полотна. Для изготовления вертикального светового перехода шириной 30 мм, конструкций, ниш, обхода сложных стен. Цвет: без покраски. Длина: 2 м.', price:398, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c056', cat:'ceiling', sub:'Закладные', num:'ПФ 8153', name:'BRUS 03', desc:'Профиль для натяжных потолков с гарпунной системой крепления полотна. Для изготовления конструкций, ниш. Цвет: без покраски / белый муар / чёрный муар. Длина: 2 м.', price:498, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски', 'Белый муар', 'Чёрный муар']},
+  {id:'c057', cat:'ceiling', sub:'Закладные', num:'ПФ 8674', name:'BRUS 04', desc:'Теневой профиль для натяжных потолков с гарпунной системой крепления полотна. Для обхода сложных стен. Цвет: чёрный мат. Длина: 2 м. Кол-во в упаковке: 20 м.', price:288, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Чёрный мат']},
+  {id:'c058', cat:'ceiling', sub:'Закладные', num:'ПФ 8673', name:'BRUS 05', desc:'Профиль для натяжных потолков с гарпунной системой крепления полотна. Для обхода сложных стен. По периметру профиль закрывается стеновой вставкой. Цвет: без покраски. Длина: 2 м.', price:218, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c059', cat:'ceiling', sub:'Закладные', num:'ПФ 8608', name:'BRUS 06', desc:'Теневой профиль для натяжных потолков с гарпунной системой крепления полотна. Для обхода лестничных проёмов и мансардных окон. Цвет: белый муар / чёрный муар. Длина: 2 м.', price:498, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Белый муар', 'Чёрный муар']},
+  {id:'c060', cat:'ceiling', sub:'Закладные', num:'—', name:'БОКС 10×20×1,5 NEW', desc:'Алюминиевый бокс. Длина: 2 м.', price:158, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:[]},
+  {id:'c061', cat:'ceiling', sub:'Закладные', num:'—', name:'БОКС 40×40×1,5 NEW', desc:'Алюминиевый бокс. Длина: 2 м.', price:478, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:[]},
+  {id:'c062', cat:'ceiling', sub:'Закладные', num:'—', name:'БОКС 40×60×1,2 NEW', desc:'Алюминиевый бокс. Длина: 2 м.', price:488, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:[]},
+
+  // ══════════════════════════════════════════════
+  // НАТЯЖНЫЕ ПОТОЛКИ — БЕСЩЕЛЕВЫЕ
+  // ══════════════════════════════════════════════
+  {id:'c063', cat:'ceiling', sub:'Бесщелевые', num:'ПФ 6989', name:'FUSION 01', desc:'Профиль для многоуровневых натяжных потолков с гарпунной системой крепления полотна. С бесщелевым примыканием полотен. Без подсветки. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 8 м.', price:858, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c064', cat:'ceiling', sub:'Бесщелевые', num:'ПФ 8091', name:'FUSION 03', desc:'Профиль для многоуровневых натяжных потолков с гарпунной системой крепления полотна. С бесщелевым примыканием полотен. Без подсветки. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 8 м.', price:548, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+
+  // ══════════════════════════════════════════════
+  // НАТЯЖНЫЕ ПОТОЛКИ — КЛАССИЧЕСКИЕ
+  // ══════════════════════════════════════════════
+  {id:'c065', cat:'ceiling', sub:'Классические', num:'8187', name:'KLASSIKA 105', desc:'Стеновой профиль для натяжных потолков с гарпунной системой крепления полотна. По периметру профиль закрывается стеновой вставкой. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 100 м.', price:58, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c066', cat:'ceiling', sub:'Классические', num:'7823', name:'KLASSIKA 130', desc:'Стеновой профиль для натяжных потолков с гарпунной системой крепления полотна. По периметру профиль закрывается стеновой вставкой. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 100 м.', price:70, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c067', cat:'ceiling', sub:'Классические', num:'8241', name:'KLASSIKA 140', desc:'Стеновой профиль для натяжных потолков с гарпунной системой крепления полотна. Без стеновой вставки. Цвет: чёрный мат. Длина: 2 м. Кол-во в упаковке: 50 м.', price:158, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Чёрный мат']},
+
+  // ══════════════════════════════════════════════
+  // НАТЯЖНЫЕ ПОТОЛКИ — НИШЕВЫЕ
+  // ══════════════════════════════════════════════
+  {id:'c068', cat:'ceiling', sub:'Нишевые', num:'ПФ 7624', name:'KONSTRUKTOR 01', desc:'Профиль для многоуровневых натяжных потолков с гарпунной системой крепления полотна. Для изготовления ниш под установку накладных точечных и линейных светильников. Цвет: белый мат. / чёрный мат. Длина: 2 м.', price:498, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Белый мат', 'Чёрный мат']},
+  {id:'c069', cat:'ceiling', sub:'Нишевые', num:'ПФ 7205', name:'KONSTRUKTOR 02', desc:'Профиль для многоуровневых натяжных потолков с гарпунной системой крепления полотна. Для изготовления ниш под установку накладных точечных и линейных светильников. Применяется с профилями EURO 02. Цвет: чёрный мат. / белый мат. Длина: 2 м.', price:445, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Чёрный мат', 'Белый мат']},
+
+  // ══════════════════════════════════════════════
+  // НАТЯЖНЫЕ ПОТОЛКИ — МНОГОУРОВНЕВЫЕ
+  // ══════════════════════════════════════════════
+  {id:'c070', cat:'ceiling', sub:'Многоуровневые', num:'ПФ 6944', name:'LED 01', desc:'Профиль для многоуровневых натяжных потолков с гарпунной системой крепления полотна. С полкой для светодиодной ленты и светорассеивающей вставкой. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 8 м.', price:758, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c071', cat:'ceiling', sub:'Многоуровневые', num:'ПФ 0042', name:'LED 02', desc:'Профиль для многоуровневых натяжных потолков с гарпунной системой крепления полотна. С полкой для светодиодной ленты и светорассеивающей вставкой. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 16 м.', price:788, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c072', cat:'ceiling', sub:'Многоуровневые', num:'ПФ 5594', name:'LED 03', desc:'Профиль для многоуровневых натяжных потолков с гарпунной системой крепления полотна. С полкой для светодиодной ленты и светорассеивающей вставкой. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 8 м.', price:888, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c073', cat:'ceiling', sub:'Многоуровневые', num:'ПФ 6956', name:'STANDART 01', desc:'Профиль для многоуровневых натяжных потолков с гарпунной системой крепления полотна. С разделительной вставкой. Без подсветки. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 8 м.', price:768, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'c074', cat:'ceiling', sub:'Многоуровневые', num:'ПФ 0041', name:'STANDART 03', desc:'Профиль для многоуровневых натяжных потолков с гарпунной системой крепления полотна. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 16 м.', price:788, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+
+  // ══════════════════════════════════════════════
+  // НАТЯЖНЫЕ ПОТОЛКИ — ДРУГИЕ
+  // ══════════════════════════════════════════════
+  {id:'c075', cat:'ceiling', sub:'Другие', num:'—', name:'BANDAZ 01', desc:'Профиль для фиксации криволинейных конструкций и световых линий. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 50 м.', price:58, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:'', unit:'м.п.', colors:['Без покраски']},
+
+  // ══════════════════════════════════════════════
+  // ГИПСОКАРТОН — ТЕНЕВЫЕ
+  // ══════════════════════════════════════════════
+  {id:'g001', cat:'gkl', sub:'Теневые', num:'ПФ 8900', name:'GIPS EURO 01 / FLY 01', desc:'Стеновой профиль с теневым зазором 15,5 мм для однослойных гипсокартонных потолков. Потолок: 1 лист ГКЛ 12,5 мм. Цвет: чёрный мат. Длина: 2 м. Кол-во в упаковке: 20 м.', price:338, img:null, drawing:null, renders:[], videoUrl:'', unit:'м.п.', colors:['Чёрный мат']},
+  {id:'g002', cat:'gkl', sub:'Теневые', num:'ПФ 8710', name:'GIPS EURO 02 / FLY 02', desc:'Стеновой профиль с теневым зазором 15,5 мм для двухслойных гипсокартонных потолков. Потолок: 2 листа ГКЛ 9,5 мм. Цвет: чёрный мат. Длина: 2 м. Кол-во в упаковке: 20 м.', price:348, img:null, drawing:null, renders:[], videoUrl:'', unit:'м.п.', colors:['Чёрный мат']},
+  {id:'g003', cat:'gkl', sub:'Теневые', num:'ПФ 8397', name:'GIPS EURO 03', desc:'Стеновой профиль с теневым зазором 5 мм для однослойных гипсокартонных потолков. Потолок: 1 лист ГКЛ 12,5 мм. Цвет: чёрный муар. Длина: 2 м. Кол-во в упаковке: 20 м.', price:348, img:null, drawing:null, renders:[], videoUrl:'', unit:'м.п.', colors:['Чёрный муар']},
+  {id:'g004', cat:'gkl', sub:'Теневые', num:'ПФ 11121', name:'GIPS EURO 04 NEW', desc:'Разделительный профиль с теневым зазором 5 мм для однослойных гипсокартонных потолков. Цвет: чёрный муар. Длина: 2 м.', price:638, img:null, drawing:null, renders:[], videoUrl:'', unit:'м.п.', colors:['Чёрный муар']},
+
+  // ══════════════════════════════════════════════
+  // ГИПСОКАРТОН — СВЕТОВЫЕ
+  // ══════════════════════════════════════════════
+  {id:'g005', cat:'gkl', sub:'Световые', num:'ПФ 10720', name:'GIPS LINE 8 NEW', desc:'Интегрированное линейное освещение для гипсокартонных потолков. В комплект включены: экран SCREEN 8, алюминиевая пластина для LED ленты. Цвет: без покраски / чёрный мат. Длина: 2 м. Кол-во в упаковке: 10 м.', price:1290, img:null, drawing:null, renders:[], videoUrl:'', unit:'м.п.', colors:['Без покраски', 'Чёрный мат']},
+  {id:'g006', cat:'gkl', sub:'Световые', num:'ПФ 3135', name:'GIPS LINE 30 NEW', desc:'Разделительный профиль для изготовления световых линий шириной 30 мм. Потолок: от 1 слоя ГКЛ 12,5 мм. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 16 м.', price:278, img:null, drawing:null, renders:[], videoUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'g007', cat:'gkl', sub:'Световые', num:'ПФ 8605', name:'GIPS LINE 35', desc:'Разделительный профиль для изготовления световых линий шириной 35 мм. Может использоваться для установки однофазных трековых систем освещения. Потолок: 2 слоя ГКЛ 9,5 мм / 1 слой ГКЛ 12,5 мм. Цвет: без покраски. Длина: 2 м.', price:308, img:null, drawing:null, renders:[], videoUrl:'', unit:'м.п.', colors:['Без покраски']},
+  {id:'g008', cat:'gkl', sub:'Световые', num:'ПФ 8606', name:'GIPS LINE 50', desc:'Разделительный профиль для изготовления световых линий шириной 50 мм. Потолок: 2 слоя ГКЛ 9,5 мм / 1 слой ГКЛ 12,5 мм. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 8 м.', price:338, img:null, drawing:null, renders:[], videoUrl:'', unit:'м.п.', colors:['Без покраски']},
+
+  // ══════════════════════════════════════════════
+  // ГИПСОКАРТОН — КОНТУРНЫЕ
+  // ══════════════════════════════════════════════
+  {id:'g009', cat:'gkl', sub:'Контурные', num:'ПФ 8607', name:'GIPS KONTUR 01', desc:'Стеновой контурный профиль с подсветкой. Светодиодная лента закрывается светорассеивающим экраном. Может использоваться как напольный плинтус с подсветкой. Потолок: 2 слоя ГКЛ 9,5 мм. Цвет: без покраски. Длина: 2 м. Кол-во в упаковке: 8 м.', price:268, img:null, drawing:null, renders:[], videoUrl:'', unit:'м.п.', colors:['Без покраски']},
+
+  // ══════════════════════════════════════════════
+  // ГИПСОКАРТОН — ПЛИНТУСЫ
+  // ══════════════════════════════════════════════
+  {id:'g010', cat:'gkl', sub:'Плинтусы', num:'ПФ 9333', name:'GIPS PLINTUS 01', desc:'Профиль с подсветкой для плинтуса. Цвет: без покраски / чёрный муар / белый муар. Длина: 2 м. Кол-во в упаковке: 20 м.', price:718, img:null, drawing:null, renders:[], videoUrl:'', unit:'м.п.', colors:['Без покраски', 'Чёрный муар', 'Белый муар']},
+  {id:'g011', cat:'gkl', sub:'Плинтусы', num:'ПФ 9319', name:'GIPS PLINTUS 02', desc:'Профиль для плинтуса. Цвет: чёрный / белый муар. Длина: 2 м. Кол-во в упаковке: 40 м.', price:338, img:null, drawing:null, renders:[], videoUrl:'', unit:'м.п.', colors:['Чёрный муар', 'Белый муар']},
+  {id:'g012', cat:'gkl', sub:'Плинтусы', num:'ПФ 11168', name:'GIPS PLINTUS 04', desc:'Профиль для плинтуса. Цвет: чёрный мат. Длина: 2 м. Кол-во в упаковке: 40 м.', price:328, img:null, drawing:null, renders:[], videoUrl:'', unit:'м.п.', colors:['Чёрный мат']},
+
+  // ── Вентиляция ──
+  {id:'p016', cat:'vent', sub:'', num:'FP-VD-01', name:'Диффузор приточный 200×200', desc:'Потолочный приточный диффузор. Регулируемые лопасти, равномерное распределение воздуха.', price:1250, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p017', cat:'vent', sub:'', num:'FP-VR-01', name:'Решётка вентиляционная 300×200', desc:'Алюминиевая вентиляционная решётка для стен и потолков. Анодированное покрытие.', price:680, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+
+  // ── IZI ──
+  {id:'p018', cat:'izi', sub:'Световые', num:'FP-IZ-S-01', name:'Профиль IZI Световой 2м', desc:'Профиль системы IZI для световых решений. Интегрированный LED-канал с рассеивателем.', price:1240, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p019', cat:'izi', sub:'Теневые', num:'FP-IZ-T-01', name:'Профиль IZI Теневой 3м', desc:'Теневой профиль системы IZI для создания парящих конструкций без шпатлёвки углов.', price:890, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p019b', cat:'izi', sub:'Трековые', num:'FP-IZ-TK-01', name:'Профиль IZI Трековый 2м', desc:'Профиль системы IZI с интегрированным треком под магнитные светильники 48В.', price:1850, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p019c', cat:'izi', sub:'Карнизные', num:'FP-IZ-K-01', name:'Профиль IZI Карнизный 3м', desc:'Карнизный профиль системы IZI для интеграции штор. Скрытый крепёж, точная геометрия.', price:980, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p019d', cat:'izi', sub:'Нишевые', num:'FP-IZ-N-01', name:'Профиль IZI Нишевый 120мм 2м', desc:'Нишевый профиль системы IZI для создания подсвеченных ниш. Ширина 120 мм.', price:1380, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+
+  // ── Магнитный трек 48В ──
+  {id:'p020', cat:'track48', sub:'Светильники', num:'FP-TM-01', name:'Светильник магнитный TRACK-M 12W', desc:'Магнитный трековый светильник 48В. Мощность 12W, CRI>90, 3000K/4000K/6500K на выбор.', price:3200, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p021', cat:'track48', sub:'Коннекторы', num:'FP-TM-KN-01', name:'Коннектор угловой 90° магнитный 48В', desc:'Угловой коннектор для соединения магнитных шин под углом 90°. Токовая нагрузка 16А.', price:650, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p022', cat:'track48', sub:'Блоки питания', num:'FP-BP-01', name:'Блок питания 48В 100W', desc:'Импульсный блок питания для магнитной трековой системы. Вход 220В, выход 48В 100Вт.', price:2400, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p022b', cat:'track48', sub:'Аксессуары', num:'FP-TM-AC-01', name:'Заглушка торцевая магнитная 48В', desc:'Торцевая заглушка для магнитной шины 48В. Безопасно закрывает открытые концы шины.', price:120, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+
+  // ── Трек 220В ──
+  {id:'p023', cat:'track220', sub:'Светильники', num:'FP-T2-01', name:'Светильник трековый 220В 15W', desc:'Однофазный трековый светильник 220В. 15W, угол раскрытия 24°/36°, поворот 350°.', price:1650, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p024', cat:'track220', sub:'Коннекторы', num:'FP-T2-KN-01', name:'Коннектор Т-образный 220В', desc:'Т-образный соединитель для однофазных трековых шин 220В. Нагрузка 16А, белый.', price:380, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p024b', cat:'track220', sub:'Блоки питания', num:'FP-T2-BP-01', name:'Блок питания трековый DALI 150W', desc:'DALI-совместимый блок питания для трековой системы 220В. 150Вт, диммирование 0-100%.', price:3800, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p024c', cat:'track220', sub:'Аксессуары', num:'FP-T2-AC-01', name:'Заглушка торцевая 220В (2 шт)', desc:'Торцевые заглушки для однофазной трековой шины 220В. Пластик, белый/чёрный.', price:85, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+
+  // ── Перегородки ──
+  {id:'p025', cat:'partitions', sub:'', num:'FP-PG-01', name:'Профиль перегородки алюм. 3м', desc:'Алюминиевый профиль для декоративных перегородок. Анодировка, высота 3000 мм.', price:2100, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p025b', cat:'partitions', sub:'', num:'FP-PG-02', name:'Перегородка со стеклом 900×2400мм', desc:'Декоративная перегородка из алюминиевого профиля со стеклом 8 мм. Под заказ.', price:18500, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+
+  // ── Люки ──
+  {id:'p026', cat:'hatches', sub:'', num:'FP-LK-01', name:'Люк потолочный 300×300 под покраску', desc:'Потолочный ревизионный люк под покраску. Алюминиевая рамка, рояльная петля, пружинный механизм.', price:1850, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p027', cat:'hatches', sub:'', num:'FP-LK-02', name:'Люк настенный 400×500 под плитку', desc:'Настенный люк под облицовку плиткой. Нержавеющие петли, магнитный замок, рамка 15 мм.', price:2600, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+
+  // ── Инструменты ──
+  {id:'p028', cat:'tools', sub:'', num:'FP-TR-01', name:'Просекатель профиля ПП/ПН', desc:'Профессиональный просекатель для соединения профилей без саморезов. Рычаг усиленный, закалённая сталь.', price:2100, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p029', cat:'tools', sub:'', num:'FP-TI-01', name:'Лазерный уровень 3D IP54', desc:'Трёхплоскостной лазерный уровень. Точность ±0.2 мм/м, дальность 20 м, класс защиты IP54.', price:8900, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+
+  // ── Комплектующие ──
+  {id:'p030', cat:'parts', sub:'Торцевые', num:'FP-KT-01', name:'Заглушка торцевая профиля (50 шт)', desc:'Пластиковые заглушки для торцов профилей натяжного потолка. Универсальные, 50 шт.', price:220, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p031', cat:'parts', sub:'Экраны', num:'FP-KE-01', name:'Экран рассеивающий молочный 2м', desc:'Акриловый рассеиватель для световых профилей. Молочный, светопропускание 55%, длина 2000 мм.', price:380, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p032', cat:'parts', sub:'Вставки', num:'FP-KV-01', name:'Вставка декоративная 3м', desc:'Декоративная цветная вставка для профилей. Доступна в 12 цветах RAL. Длина 3000 мм.', price:290, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p033', cat:'parts', sub:'Саморезы', num:'FP-KS-01', name:'Саморез 3.5×25 ч/ф (1000 шт)', desc:'Саморезы с чёрным фосфатированием для крепления ГКЛ к металлическому профилю.', price:290, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p034', cat:'parts', sub:'Светодиодная лента', num:'FP-KL-01', name:'Лента LED 24В 2835 120д/м 5м', desc:'Светодиодная лента 24В, 120 диодов/м, 2835 SMD. CRI>90, мощность 12 Вт/м. Катушка 5 м.', price:1850, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p035', cat:'parts', sub:'Замок', num:'FP-KZ-01', name:'Замок клипсовый для профиля', desc:'Клипсовый замок для фиксации натяжного полотна в профиле. Усиленный пластик, 100 шт.', price:340, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p036', cat:'parts', sub:'Тросы', num:'FP-KTR-01', name:'Трос стальной 1.5мм×50м', desc:'Стальной трос для подвески конструкций. Диаметр 1.5 мм, длина 50 м, нагрузка 80 кг.', price:480, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p037', cat:'parts', sub:'Крючки', num:'FP-KK-01', name:'Крючок потолочный регулируемый (20 шт)', desc:'Регулируемые крючки для крепления декоративных элементов к потолку. Нагрузка 5 кг, 20 шт.', price:260, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''},
+  {id:'p038', cat:'parts', sub:'Другие', num:'FP-KD-01', name:'Дюбель нейлоновый 8×50 (200 шт)', desc:'Универсальные нейлоновые дюбели для крепления в бетон, кирпич и газобетон.', price:380, img:null, drawing:null, renders:[], videoUrl:'', cloudUrl:''}
+];
+
+// Cart
+let cart = {}; // {productId: qty}
+
+// State
+let currentCat = 'ceiling';
+let currentSub = 'Все';
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+  renderSidebar();
+  renderMain();
+  renderCartUI();
+  renderDiscountTiers();
+}
+
+// ============================================================
+// SIDEBAR
+// ============================================================
+function renderSidebar() {
+  const nav = document.getElementById('sidebarNav');
+  nav.innerHTML = CATEGORIES.map(cat => {
+    const hasSubs = cat.subs && cat.subs.length > 0;
+    return `
+    <div class="sidebar-section">
+      <div class="sidebar-cat ${cat.id===currentCat?'active'+(hasSubs?' open':''):''}" onclick="selectCat('${cat.id}',this)">
+        <span>${cat.label}</span>
+        ${hasSubs ? `<span class="chevron">▶</span>` : ''}
+      </div>
+      ${hasSubs ? `<div class="sidebar-subs ${cat.id===currentCat?'open':''}">
+        ${cat.subs.map(s=>`<div class="sidebar-sub ${cat.id===currentCat&&s===currentSub?'active':''}" onclick="selectSub('${s}',this)">${s}</div>`).join('')}
+      </div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function selectCat(catId, el) {
+  currentCat = catId;
+  currentSub = 'Все';
+  renderSidebar();
+  renderMain();
+}
+
+function selectSub(sub, el) {
+  currentSub = sub;
+  document.querySelectorAll('.sidebar-sub').forEach(e=>e.classList.remove('active'));
+  el.classList.add('active');
+  renderProducts();
+  renderFilterTabs();
+}
+
+// ============================================================
+// MAIN CONTENT
+// ============================================================
+function renderMain() {
+  const cat = CATEGORIES.find(c=>c.id===currentCat);
+  document.getElementById('currentCatTitle').textContent = cat ? cat.label : '';
+  renderFilterTabs();
+  renderProducts();
+}
+
+function renderFilterTabs() {
+  const cat = CATEGORIES.find(c=>c.id===currentCat);
+  if(!cat || !cat.subs || cat.subs.length === 0) {
+    document.getElementById('filterTabs').innerHTML = '';
+    return;
+  }
+  document.getElementById('filterTabs').innerHTML = cat.subs.map(s=>`
+    <div class="filter-tab ${s===currentSub?'active':''}" onclick="clickFilterTab('${s}',this)">${s}</div>
+  `).join('');
+}
+
+function clickFilterTab(sub, el) {
+  currentSub = sub;
+  document.querySelectorAll('.filter-tab').forEach(e=>e.classList.remove('active'));
+  el.classList.add('active');
+  renderProducts();
+  // Update sidebar sub
+  document.querySelectorAll('.sidebar-sub').forEach(e=>{
+    e.classList.toggle('active', e.textContent===sub);
+  });
+}
+
+function renderProducts() {
+  const cat = CATEGORIES.find(c=>c.id===currentCat);
+  const hasSubs = cat && cat.subs && cat.subs.length > 0;
+  let products = PRODUCTS.filter(p => p.cat===currentCat);
+  if(hasSubs && currentSub !== 'Все') products = products.filter(p=>p.sub===currentSub);
+  document.getElementById('productCount').textContent = products.length + ' товаров';
+
+  const grid = document.getElementById('productsGrid');
+  grid.innerHTML = products.map(p=>productCardHTML(p)).join('');
+  // Bind events after render
+  products.forEach(p=>bindCardEvents(p.id));
+}
+
+// Color utilities
+const COLOR_PALETTE = {
+  'чёрный мат': '#1a1a1a',
+  'чёрный': '#1a1a1a',
+  'чёрный муар': '#222',
+  'белый мат': '#f0f0f0',
+  'белый': '#f5f5f5',
+  'белый муар': '#e8e8e8',
+  'белый глянец': '#ffffff',
+  'чёрный глянец': '#0d0d0d',
+  'без покраски': '#a0a0a0',
+};
+function colorDot(color) {
+  const key = (color||'').toLowerCase().trim();
+  const bg = COLOR_PALETTE[key] || '#888';
+  const border = key.includes('белый') ? 'rgba(0,0,0,.15)' : 'rgba(255,255,255,.1)';
+  return `<span class="color-dot" style="background:${bg};border-color:${border}"></span>`;
+}
+function selectColor(e, pid, btn, color) {
+  e.stopPropagation();
+  const card = document.getElementById('card-'+pid);
+  if(card) card.querySelectorAll('.color-chip').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  // Save selected color
+  const p = PRODUCTS.find(p=>p.id===pid);
+  if(p) p.selectedColor = color;
+}
+function selectVmColor(btn, pid, color) {
+  document.querySelectorAll('.vm-color-chip').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const p = PRODUCTS.find(p=>p.id===pid);
+  if(p) p.selectedColor = color;
+}
+
+function productCardHTML(p) {
+  const qty = cart[p.id] || 0;
+  const cartSubtotal = getCartSubtotal();
+  const discountPct = getDiscount(cartSubtotal + p.price * Math.max(qty,1));
+  const discountedPrice = p.price * (1 - discountPct/100);
+  const imgHTML = p.img
+    ? `<img src="${p.img}" alt="${p.name}">`
+    : `<div class="img-placeholder"><div class="icon">📦</div><span>Нет фото</span></div>`;
+
+  return `
+  <div class="product-card" id="card-${p.id}">
+    <div class="product-img" onclick="openViewModal('${p.id}')">
+      ${imgHTML}
+      <div class="upload-overlay" onclick="event.stopPropagation();triggerImgUpload('${p.id}')">
+        <div class="up-icon">📷</div>
+        <span>Загрузить фото</span>
+      </div>
+      <input type="file" class="upload-input" id="imgInput-${p.id}" accept="image/*" onchange="handleImgUpload('${p.id}',this)">
+    </div>
+    <div class="card-body">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+        <div style="flex:1">
+          <div class="product-num">${p.num}</div>
+          <div class="product-name" onclick="openViewModal('${p.id}')">${p.name}</div>
+        </div>
+        <button style="flex-shrink:0;background:none;border:1px solid var(--border);border-radius:6px;color:var(--text3);font-size:11px;padding:4px 8px;cursor:pointer;transition:all .15s;margin-top:2px" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text3)'" onclick="openEditModal('${p.id}')">✏️</button>
+      </div>
+      <div class="product-desc" onclick="openViewModal('${p.id}')" style="cursor:pointer">${p.desc.substring(0,90)}${p.desc.length>90?'…':''}</div>
+    </div>
+
+    <!-- TABS -->
+    <div class="card-tabs">
+      <div class="tab-headers">
+        <button class="tab-btn active" onclick="switchTab('${p.id}','drawing',this)">Чертёж</button>
+        <button class="tab-btn" onclick="switchTab('${p.id}','renders',this)">Рендеры</button>
+        <button class="tab-btn" onclick="switchTab('${p.id}','cloud',this)">Видео</button>
+      </div>
+      <div class="tab-content">
+        <div class="tab-pane active" id="tab-${p.id}-drawing">
+          ${p.drawing
+            ? `<div class="tab-files">
+                <a class="tab-link" href="${p.drawing}" target="_blank">📐 Открыть чертёж (PDF)</a>
+                <label class="tab-upload-btn">
+                  🔄 Заменить PDF
+                  <input type="file" accept="application/pdf" style="display:none" onchange="handleDrawingUpload('${p.id}',this)">
+                </label>
+               </div>`
+            : `<div class="tab-files">
+                <label class="tab-upload-btn">
+                  📎 Загрузить PDF чертёж
+                  <input type="file" accept="application/pdf" style="display:none" onchange="handleDrawingUpload('${p.id}',this)">
+                </label>
+                <div class="edit-hint">PDF файл откроется при клике</div>
+               </div>`}
+        </div>
+        <div class="tab-pane" id="tab-${p.id}-renders">
+          <div class="tab-files">
+            ${p.renders.length ? p.renders.map((r,i)=>`<a class="tab-link" href="${r}" target="_blank">🖼 Рендер ${i+1}</a>`).join('') : ''}
+            <input class="editable-field" placeholder="Добавить ссылку на рендер..." onkeydown="addRender(event,'${p.id}',this)">
+            <div class="edit-hint">Enter — добавить</div>
+          </div>
+        </div>
+        <div class="tab-pane" id="tab-${p.id}-cloud">
+          <div class="tab-files">
+            ${p.videoUrl
+              ? `<a class="tab-link" href="${p.videoUrl}" target="_blank">▶ Смотреть видео</a>
+                 <input class="editable-field editable-url" placeholder="Изменить ссылку..." value="${p.videoUrl}" onchange="updateProductField('${p.id}','videoUrl',this.value)" style="margin-top:4px">`
+              : `<input class="editable-field editable-url" placeholder="Ссылка на видео..." value="" onchange="updateProductField('${p.id}','videoUrl',this.value)">`}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLORS -->
+    ${(p.colors && p.colors.length > 1) ? `
+    <div class="card-colors">
+      ${p.colors.map((c,i) => `<button class="color-chip ${i===0?'active':''}" onclick="selectColor(event,'${p.id}',this,'${c}')">${colorDot(c)}${c}</button>`).join('')}
+    </div>` : (p.colors && p.colors.length === 1 && p.colors[0] !== 'Без покраски') ? `
+    <div class="card-colors single-color">${colorDot(p.colors[0])}<span>${p.colors[0]}</span></div>` : ''}
+
+    <!-- PRICE -->
+    <div class="price-block">
+      <div class="prices">
+        ${discountPct > 0 ? `<div class="price-original">${fmt(p.price)} ₽<span class="discount-badge">-${discountPct}%</span></div>` : ''}
+        <div class="${discountPct > 0 ? 'price-discount' : 'price-base'}">${fmt(Math.round(discountedPrice))} ₽</div>
+        <div class="price-unit">за 1 ${p.unit||'шт'}</div>
+      </div>
+      ${qty === 0
+        ? `<button class="add-cart-btn" onclick="addToCart('${p.id}')">+ В корзину</button>`
+        : `<div class="qty-ctrl">
+            <button class="qty-btn" onclick="changeQty('${p.id}',-1)">−</button>
+            <span class="qty-num">${qty}</span>
+            <button class="qty-btn" onclick="changeQty('${p.id}',1)">+</button>
+           </div>`}
+    </div>
+  </div>`;
+}
+
+function bindCardEvents(id) { /* events are inline */ }
+
+function switchTab(pid, tab, btn) {
+  const tabs = ['drawing','renders','cloud'];
+  tabs.forEach(t => {
+    const pane = document.getElementById(`tab-${pid}-${t}`);
+    if(pane) pane.classList.remove('active');
+  });
+  const target = document.getElementById(`tab-${pid}-${tab}`);
+  if(target) target.classList.add('active');
+  const card = document.getElementById(`card-${pid}`);
+  if(card) card.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+}
+
+// ============================================================
+// PRODUCT EDITING
+// ============================================================
+function updateProductField(id, field, value) {
+  const p = PRODUCTS.find(p=>p.id===id);
+  if(p) { p[field] = value; }
+}
+
+function addRender(e, id, input) {
+  if(e.key === 'Enter' && input.value.trim()) {
+    const p = PRODUCTS.find(p=>p.id===id);
+    if(p) { p.renders.push(input.value.trim()); input.value=''; renderProducts(); showToast('Рендер добавлен','success'); }
+  }
+}
+
+function triggerImgUpload(id) {
+  document.getElementById(`imgInput-${id}`).click();
+}
+
+function handleImgUpload(id, input) {
+  if(!input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const p = PRODUCTS.find(p=>p.id===id);
+    if(p) { p.img = e.target.result; renderProducts(); showToast('Фото обновлено','success'); }
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function handleDrawingUpload(id, input) {
+  if(!input.files[0]) return;
+  const file = input.files[0];
+  const reader = new FileReader();
+  reader.onload = e => {
+    const p = PRODUCTS.find(p=>p.id===id);
+    if(p) {
+      p.drawing = e.target.result; // base64 PDF data URL
+      p.drawingName = file.name;
+      renderProducts();
+      showToast('Чертёж загружен: ' + file.name, 'success');
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function handleDrawingUploadVM(id, input) {
+  if(!input.files[0]) return;
+  const file = input.files[0];
+  const reader = new FileReader();
+  reader.onload = e => {
+    const p = PRODUCTS.find(p=>p.id===id);
+    if(p) {
+      p.drawing = e.target.result;
+      p.drawingName = file.name;
+      showToast('Чертёж загружен: ' + file.name, 'success');
+      openViewModal(id); // refresh modal
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeRender(id, idx) {
+  const p = PRODUCTS.find(p=>p.id===id);
+  if(p) {
+    p.renders.splice(idx, 1);
+    openViewModal(id);
+    showToast('Рендер удалён', 'success');
+  }
+}
+
+function addRenderVM(id) {
+  const input = document.getElementById('vm-render-input-' + id);
+  if(!input || !input.value.trim()) return;
+  const p = PRODUCTS.find(p=>p.id===id);
+  if(p) {
+    p.renders.push(input.value.trim());
+    showToast('Рендер добавлен', 'success');
+    openViewModal(id);
+  }
+}
+
+// EDIT MODAL
+let editingId = null;
+function openEditModal(id) {
+  editingId = id;
+  const p = PRODUCTS.find(p=>p.id===id);
+  if(!p) return;
+  document.getElementById('editModalBody').innerHTML = `
+    <div style="margin-bottom:20px;position:relative">
+      <div class="modal-img-wrap">
+        ${p.img ? `<img src="${p.img}" alt="">` : `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text3);font-size:48px">📦</div>`}
+        <label class="modal-upload-btn" style="cursor:pointer">
+          📷 Загрузить фото
+          <input type="file" accept="image/*" style="display:none" onchange="handleModalImgUpload(this)">
+        </label>
+      </div>
+    </div>
+    <div class="modal-field"><label>Артикул</label><input class="modal-input" id="mf-num" value="${p.num}"></div>
+    <div class="modal-field"><label>Название</label><input class="modal-input" id="mf-name" value="${p.name}"></div>
+    <div class="modal-field"><label>Описание</label><textarea class="modal-input" id="mf-desc">${p.desc}</textarea></div>
+    <div class="modal-field"><label>Цена (₽ за шт)</label><input class="modal-input" type="number" id="mf-price" value="${p.price}"></div>
+    <div class="modal-field"><label>Ссылка на чертёж</label><input class="modal-input" id="mf-drawing" value="${p.drawing||''}"></div>
+    <div class="modal-field"><label>Рендеры (по одной ссылке в строке)</label><textarea class="modal-input" id="mf-renders">${p.renders.join('\n')}</textarea></div>
+    <div class="modal-field"><label>Ссылка на видео</label><input class="modal-input" id="mf-video" value="${p.videoUrl||''}"></div>
+    <div class="modal-field"><label>Ссылка на облако</label><input class="modal-input" id="mf-cloud" value="${p.cloudUrl||''}"></div>
+    <button class="modal-save-btn" onclick="saveEditModal()">💾 Сохранить</button>
+  `;
+  document.getElementById('editModal').classList.add('open');
+}
+
+function handleModalImgUpload(input) {
+  if(!input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const p = PRODUCTS.find(p=>p.id===editingId);
+    if(p) p.img = e.target.result;
+    const wrap = input.closest('.modal-img-wrap');
+    let img = wrap.querySelector('img');
+    if(!img) { img = document.createElement('img'); wrap.insertBefore(img, wrap.firstChild); }
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function saveEditModal() {
+  const p = PRODUCTS.find(p=>p.id===editingId);
+  if(!p) return;
+  p.num = document.getElementById('mf-num').value.trim();
+  p.name = document.getElementById('mf-name').value.trim();
+  p.desc = document.getElementById('mf-desc').value.trim();
+  p.price = parseFloat(document.getElementById('mf-price').value) || p.price;
+  p.drawing = document.getElementById('mf-drawing').value.trim();
+  p.renders = document.getElementById('mf-renders').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  p.videoUrl = document.getElementById('mf-video').value.trim();
+  p.cloudUrl = document.getElementById('mf-cloud').value.trim();
+  closeEditModal();
+  renderProducts();
+  showToast('Товар обновлён','success');
+}
+
+function closeEditModal() {
+  document.getElementById('editModal').classList.remove('open');
+}
+document.getElementById('editModal').addEventListener('click', e=>{
+  if(e.target===document.getElementById('editModal')) closeEditModal();
+});
+
+// ============================================================
+// VIEW MODAL
+// ============================================================
+let viewingId = null;
+
+function openViewModal(id) {
+  viewingId = id;
+  const p = PRODUCTS.find(p=>p.id===id);
+  if(!p) return;
+  document.getElementById('vmNum').textContent = p.num;
+  document.getElementById('vmName').textContent = p.name;
+  document.getElementById('vmEditBtn').onclick = () => { closeViewModal(); openEditModal(id); };
+
+  const cartSubtotal = getCartSubtotal();
+  const currentQty = cart[id] || 0;
+  const currentPct = getDiscount(cartSubtotal);
+
+  // Build discount price table rows
+  const tiers = [
+    {label:'До 50 000 ₽', from:0, pct:0},
+    {label:'от 50 000 ₽', from:50000, pct:5},
+    {label:'от 100 000 ₽', from:100000, pct:10},
+    {label:'от 250 000 ₽', from:250000, pct:15},
+    {label:'от 500 000 ₽', from:500000, pct:20},
+    {label:'от 1 000 000 ₽', from:1000000, pct:25},
+  ];
+
+  const tableRows = tiers.map(t => {
+    const discounted = Math.round(p.price * (1 - t.pct/100));
+    const isActive = t.pct === currentPct;
+    const saving = p.price - discounted;
+    return `<tr class="${isActive ? 'tier-active' : ''}">
+      <td class="tier-range">${t.label}${isActive ? '<span class="tier-badge-active">сейчас</span>' : ''}</td>
+      <td class="tier-pct">${t.pct > 0 ? '−'+t.pct+'%' : '—'}</td>
+      <td class="${t.pct>0?'tier-original':''}">${t.pct>0 ? fmt(p.price)+' ₽' : ''}</td>
+      <td class="tier-final">${fmt(discounted)} ₽</td>
+    </tr>`;
+  }).join('');
+
+  // Current effective price
+  const effectivePrice = Math.round(p.price * (1 - currentPct/100));
+  const saving = p.price - effectivePrice;
+
+  // Cart action
+  const cartActionHTML = currentQty === 0
+    ? `<button class="vm-add-btn" onclick="addToCartFromView('${id}')">🛒 В корзину</button>`
+    : `<div class="vm-qty-ctrl">
+        <button class="qty-btn" onclick="changeQtyFromView('${id}',-1)">−</button>
+        <span class="qty-num" id="vm-qty-${id}">${currentQty}</span>
+        <button class="qty-btn" onclick="changeQtyFromView('${id}',1)">+</button>
+       </div>
+       <button class="vm-add-btn" onclick="changeQtyFromView('${id}',1)" style="flex:none;padding:12px 16px">+1</button>`;
+
+  // Tab content
+  const drawingContent = p.drawing
+    ? `<div style="display:flex;flex-direction:column;gap:8px">
+        <a class="tab-link" href="${p.drawing}" target="_blank">📐 Открыть чертёж (PDF)</a>
+        <label class="tab-upload-btn" style="cursor:pointer">
+          🔄 Заменить PDF
+          <input type="file" accept="application/pdf" style="display:none" onchange="handleDrawingUploadVM('${id}',this)">
+        </label>
+       </div>`
+    : `<div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">
+        <label class="tab-upload-btn" style="cursor:pointer">
+          📎 Загрузить PDF чертёж
+          <input type="file" accept="application/pdf" style="display:none" onchange="handleDrawingUploadVM('${id}',this)">
+        </label>
+        <span style="color:var(--text3);font-size:11px">PDF файл сохранится и откроется при клике</span>
+       </div>`;
+
+  const rendersContent = `<div style="display:flex;flex-direction:column;gap:6px">
+    ${p.renders.length ? p.renders.map((r,i)=>`
+      <div style="display:flex;align-items:center;gap:6px">
+        <a class="tab-link" href="${r}" target="_blank" style="flex:1">🖼 Рендер ${i+1}</a>
+        <button onclick="removeRender('${id}',${i})" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px;padding:2px 6px" title="Удалить">✕</button>
+      </div>`).join('') : ''}
+    <div style="display:flex;gap:6px;margin-top:4px">
+      <input id="vm-render-input-${id}" class="editable-field" placeholder="Вставьте ссылку на рендер..." style="flex:1">
+      <button onclick="addRenderVM('${id}')" style="background:var(--accent);color:#000;border:none;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:12px;font-weight:700">+</button>
+    </div>
+  </div>`;
+
+  const cloudContent = `<div style="display:flex;flex-direction:column;gap:8px">
+    ${p.videoUrl ? `<a class="tab-link" href="${p.videoUrl}" target="_blank">▶ Смотреть видео</a>` : ''}
+    <input class="editable-field" placeholder="Ссылка на видео..." value="${p.videoUrl||''}"
+      onchange="updateProductField('${id}','videoUrl',this.value)">
+  </div>`;
+
+  document.getElementById('viewModalBody').innerHTML = `
+    <div class="vm-left">
+      <div class="vm-img" onclick="triggerImgUpload('${id}')">
+        ${p.img
+          ? `<img src="${p.img}" alt="${p.name}">`
+          : `<div class="img-placeholder"><span>📦</span><span style="font-size:12px;color:var(--text3)">Нет фото</span></div>`}
+        <div class="upload-overlay">
+          <div class="up-icon">📷</div><span>Загрузить фото</span>
+        </div>
+      </div>
+      <div class="vm-desc">${p.desc}</div>
+
+      <div class="vm-tabs">
+        <div class="vm-tab-headers">
+          <button class="vm-tab-btn active" onclick="switchVmTab('drawing',this)">📐 Чертёж</button>
+          <button class="vm-tab-btn" onclick="switchVmTab('renders',this)">🖼 Рендеры</button>
+          <button class="vm-tab-btn" onclick="switchVmTab('cloud',this)">▶ Видео</button>
+        </div>
+        <div class="vm-tab-content">
+          <div class="vm-tab-pane active" id="vmt-drawing">${drawingContent}</div>
+          <div class="vm-tab-pane" id="vmt-renders">${rendersContent}</div>
+          <div class="vm-tab-pane" id="vmt-cloud">${cloudContent}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="vm-right">
+      <!-- Current price box -->
+      <div class="vm-cart-price-box">
+        <div class="vm-cart-price-label">Ваша цена сейчас${currentPct > 0 ? ' (скидка '+currentPct+'%)' : ''}</div>
+        <div class="vm-cart-price-row">
+          <div class="vm-cart-price-main">${fmt(effectivePrice)} ₽</div>
+          <div class="vm-cart-price-unit">/ ${p.unit||'шт'}</div>
+        </div>
+        ${currentPct > 0
+          ? `<div style="display:flex;gap:16px;margin-top:2px">
+              <span class="vm-cart-original">${fmt(p.price)} ₽</span>
+              <span class="vm-cart-saving">экономия ${fmt(saving)} ₽</span>
+             </div>`
+          : `<div class="vm-cart-discount-info">Добавляйте товары в корзину — при сумме от 50 000 ₽ автоматически применится скидка</div>`
+        }
+        ${(p.colors && p.colors.length > 0) ? `
+        <div style="margin-top:12px">
+          <div style="font-size:10px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Цвет</div>
+          <div class="vm-colors">
+            ${p.colors.map((c,i) => `<button class="vm-color-chip ${(p.selectedColor||p.colors[0])===c?'active':''}" onclick="selectVmColor(this,'${p.id}','${c}')">${colorDot(c)}${c}</button>`).join('')}
+          </div>
+        </div>` : ''}
+        <div style="margin-top:14px" id="vm-cart-actions-${id}">
+          ${cartActionHTML}
+        </div>
+      </div>
+
+      <!-- Discount table -->
+      <div>
+        <div class="vm-price-header">Цена в зависимости от суммы заказа</div>
+        <table class="vm-price-table">
+          <thead>
+            <tr>
+              <th>Сумма заказа</th>
+              <th>Скидка</th>
+              <th>Цена без скидки</th>
+              <th>Цена / ${p.unit||'шт'}</th>
+            </tr>
+          </thead>
+          <tbody>${tableRows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('viewModal').classList.add('open');
+}
+
+function switchVmTab(tab, btn) {
+  ['drawing','renders','cloud'].forEach(t => {
+    const el = document.getElementById('vmt-'+t);
+    if(el) el.classList.remove('active');
+  });
+  const target = document.getElementById('vmt-'+tab);
+  if(target) target.classList.add('active');
+  document.querySelectorAll('.vm-tab-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+}
+
+function addToCartFromView(id) {
+  addToCart(id);
+  // refresh the cart action area inside view modal
+  const p = PRODUCTS.find(p=>p.id===id);
+  const qty = cart[id] || 0;
+  const area = document.getElementById('vm-cart-actions-'+id);
+  if(area) {
+    area.innerHTML = `<div class="vm-qty-ctrl">
+      <button class="qty-btn" onclick="changeQtyFromView('${id}',-1)">−</button>
+      <span class="qty-num" id="vm-qty-${id}">${qty}</span>
+      <button class="qty-btn" onclick="changeQtyFromView('${id}',1)">+</button>
+    </div>`;
+  }
+  // re-render price box area discount info
+  openViewModal(id);
+}
+
+function changeQtyFromView(id, delta) {
+  changeQty(id, delta);
+  openViewModal(id); // re-render modal with updated prices
+}
+
+function closeViewModal() {
+  document.getElementById('viewModal').classList.remove('open');
+}
+document.getElementById('viewModal').addEventListener('click', e=>{
+  if(e.target===document.getElementById('viewModal')) closeViewModal();
+});
+
+// ============================================================
+// CART
+// ============================================================
+function getCartSubtotal() {
+  return Object.entries(cart).reduce((sum,[id,qty])=>{
+    const p = PRODUCTS.find(p=>p.id===id);
+    return sum + (p ? p.price * qty : 0);
+  }, 0);
+}
+
+function addToCart(id) {
+  cart[id] = (cart[id]||0) + 1;
+  updateCartBadge();
+  renderProducts(); // re-render to show qty controls
+  showToast('Добавлено в корзину','success');
+}
+
+function changeQty(id, delta) {
+  cart[id] = (cart[id]||0) + delta;
+  if(cart[id] <= 0) delete cart[id];
+  updateCartBadge();
+  renderProducts();
+}
+
+function removeFromCart(id) {
+  delete cart[id];
+  updateCartBadge();
+  renderCartUI();
+  renderProducts();
+}
+
+function updateCartBadge() {
+  const total = Object.values(cart).reduce((a,b)=>a+b,0);
+  document.getElementById('cartCount').textContent = total;
+  const sub = getCartSubtotal();
+  const pct = getDiscount(sub);
+  const final = Math.round(sub * (1 - pct/100));
+  document.getElementById('cartTotal').textContent = fmt(final) + ' ₽';
+}
+
+function openCart() {
+  renderCartUI();
+  document.getElementById('cartOverlay').classList.add('open');
+}
+function closeCart() { document.getElementById('cartOverlay').classList.remove('open'); }
+function closeCartOutside(e) { if(e.target===document.getElementById('cartOverlay')) closeCart(); }
+
+function renderCartUI() {
+  const list = document.getElementById('cartItemsList');
+  const entries = Object.entries(cart);
+  if(entries.length === 0) {
+    list.innerHTML = `<div class="cart-empty"><div class="big-icon">🛒</div><span>Корзина пуста</span></div>`;
+  } else {
+    list.innerHTML = entries.map(([id,qty])=>{
+      const p = PRODUCTS.find(p=>p.id===id);
+      if(!p) return '';
+      const sub = getCartSubtotal();
+      const pct = getDiscount(sub);
+      const linePrice = Math.round(p.price * qty * (1-pct/100));
+      return `<div class="cart-item">
+        <div class="cart-item-img">${p.img?`<img src="${p.img}">`:`<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:24px">📦</div>`}</div>
+        <div class="cart-item-info">
+          <div class="cart-item-name">${p.name}</div>
+          <div class="cart-item-num">${p.num}</div>
+          <div class="cart-item-bottom">
+            <div class="qty-ctrl">
+              <button class="qty-btn" onclick="cartChangeQty('${id}',-1)">−</button>
+              <span class="qty-num">${qty}</span>
+              <button class="qty-btn" onclick="cartChangeQty('${id}',1)">+</button>
+            </div>
+            <div class="cart-item-price">${fmt(linePrice)} ₽</div>
+            <button class="cart-item-remove" onclick="removeFromCart('${id}')">✕</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  const sub = getCartSubtotal();
+  const pct = getDiscount(sub);
+  const discount = Math.round(sub * pct / 100);
+  const final = sub - discount;
+
+  document.getElementById('cartSubtotal').textContent = fmt(sub) + ' ₽';
+  document.getElementById('discountPctLabel').textContent = pct + '%';
+  document.getElementById('cartDiscountAmt').textContent = '– ' + fmt(discount) + ' ₽';
+  document.getElementById('cartFinal').textContent = fmt(final) + ' ₽';
+
+  // Progress to next tier
+  const tiers = [50000,100000,250000,500000,1000000];
+  const pcts =  [5,10,15,20,25];
+  let nextTierIdx = tiers.findIndex(t=>sub<t);
+  if(nextTierIdx === -1) {
+    document.getElementById('progressFrom').textContent = '1 000 000 ₽ — максимальная скидка 25%';
+    document.getElementById('progressTo').textContent = '';
+    document.getElementById('progressFill').style.width = '100%';
+    document.getElementById('nextTierMsg').textContent = '🎉 Максимальная скидка достигнута!';
+  } else {
+    const fromVal = nextTierIdx===0 ? 0 : tiers[nextTierIdx-1];
+    const toVal = tiers[nextTierIdx];
+    const progress = Math.min(100, ((sub-fromVal)/(toVal-fromVal))*100);
+    document.getElementById('progressFrom').textContent = fmt(fromVal)+' ₽';
+    document.getElementById('progressTo').textContent = fmt(toVal)+' ₽';
+    document.getElementById('progressFill').style.width = progress+'%';
+    const need = toVal - sub;
+    document.getElementById('nextTierMsg').textContent = `До скидки ${pcts[nextTierIdx]}% не хватает ${fmt(need)} ₽`;
+  }
+
+  // Highlight tiers
+  document.querySelectorAll('.discount-tier').forEach((el,i)=>{
+    el.classList.toggle('current-tier', pct === [0,5,10,15,20,25][i]);
+  });
+}
+
+function cartChangeQty(id, delta) {
+  cart[id] = (cart[id]||0) + delta;
+  if(cart[id] <= 0) delete cart[id];
+  updateCartBadge();
+  renderCartUI();
+  renderProducts();
+}
+
+function renderDiscountTiers() {
+  const labels = ['До 50 000 ₽','50 000 – 100 000 ₽','100 000 – 250 000 ₽','250 000 – 500 000 ₽','500 000 – 1 000 000 ₽','от 1 000 000 ₽'];
+  const pcts = [0,5,10,15,20,25];
+  document.getElementById('discountTiers').innerHTML = labels.map((l,i)=>`
+    <div class="discount-tier" data-tier="${i}">
+      <span>${l}</span>
+      <span class="tier-pct">${pcts[i] > 0 ? pcts[i]+'%' : 'без скидки'}</span>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function fmt(n) { return n.toLocaleString('ru-RU'); }
+
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(()=>t.className='toast',2000);
+}
+
+// ============================================================
+// START
+// ============================================================
+init();
+</script>
+</body>
+</html>
